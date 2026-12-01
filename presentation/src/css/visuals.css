@@ -1,11 +1,15 @@
-/* Charts, the map and the knowledge graph. */
+/* Charts, the map, the method animation, the diagram of the levels of time and the photographs. */
 /* the default colour applies only to text without its own fill attribute, because CSS overrides SVG attributes */
 svg text { font-family: var(--f-sans); font-variant-numeric: lining-nums; }
 svg text:not([fill]) { fill: var(--ink); }
 
+/* photographs with a credit line */
+.photo-fig img { display: block; width: 100%; border-radius: 6px; filter: sepia(.12) saturate(.9); }
+.photo-fig figcaption { font-size: 14px; line-height: 1.35; color: var(--muted); margin-top: 6px; font-style: italic; }
+
 /* study area: map, river key and map key */
-.mapwrap { width: 760px; height: 640px; flex: none; border-radius: 8px; overflow: hidden; background: var(--paper); }
-.rivers { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.mapwrap { width: 790px; height: 627px; flex: none; border-radius: 8px; overflow: hidden; background: var(--paper); }
+.rivers { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
 .rivers div { display: grid; grid-template-columns: 44px 96px 1fr; align-items: center; font-size: 22px; }
 .rivers span { font-family: var(--f-sans); font-weight: 500; color: var(--strong); }
 .rivers i { width: 34px; border-top: 6px solid; border-radius: 3px; }
@@ -17,39 +21,126 @@ svg text:not([fill]) { fill: var(--ink); }
 .maplegend .sq { width: 13px; height: 13px; background: var(--offfg); }
 .maplegend .tri { width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-bottom: 14px solid var(--offfg); }
 
-/* knowledge graph: a large canvas and a narrow key */
-#s-graph > h2 { margin-bottom: 18px; }
-#g3-wrap { position: relative; width: 1090px; height: 690px; flex: none; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--bg); }
+/* method: the stage of the animation, the list of steps, and the graph of the last step */
+#mt-stage { position: relative; width: 1020px; height: 630px; flex: none; }
+#mt-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mt-layer { position: absolute; inset: 0; background: var(--bg); opacity: 0; transform: translateY(18px); pointer-events: none;
+  transition: opacity .7s cubic-bezier(.22, 1, .36, 1), transform .7s cubic-bezier(.22, 1, .36, 1); display: flex; flex-direction: column; gap: 14px; }
+.mt-layer.on { opacity: 1; transform: none; }
+.mt-src { font-family: var(--f-sc); font-weight: 500; font-size: 16px; color: var(--muted); margin-bottom: 6px; }
+ol.mt-steps { list-style: none; width: 400px; }
+ol.mt-steps li { padding: 9px 0; color: var(--faint); border-bottom: 1px solid var(--line); }
+ol.mt-steps li:last-child { border-bottom: none; }
+ol.mt-steps b { display: block; font-family: var(--f-title); font-weight: 500; font-size: 25px; }
+ol.mt-steps span { display: none; font-size: 19px; line-height: 1.38; color: var(--offfg); margin-top: 4px; }
+ol.mt-steps li.done { color: var(--muted); }
+ol.mt-steps li.on { color: var(--strong); }
+ol.mt-steps li.on span { display: block; }
+.mt-layer[data-on="2"], .mt-layer[data-on="3"] { padding: 10px 30px 0 0; }
+.mt-quote { font-style: italic; font-size: 24px; line-height: 1.45; }
+.mt-quote u { text-decoration-color: var(--focus); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+#s-method #g3-wrap, #s-method .g3-side { display: none; }
+#s-method.graph-on #mt-stage, #s-method.graph-on .mt-steps { display: none; }
+#s-method.graph-on #g3-wrap, #s-method.graph-on .g3-side { display: flex; }
+
+/* knowledge graph */
+#g3-wrap { position: relative; width: 1090px; height: 640px; flex: none; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--bg); }
 #g3 { display: block; width: 100%; height: 100%; cursor: grab; pointer-events: auto; }
 #g3:active { cursor: grabbing; }
 #g3-tip { position: absolute !important; pointer-events: none; padding: 4px 9px; border-radius: 4px; background: var(--strong); color: var(--bg);
   font-family: var(--f-sans); font-size: 16px; white-space: nowrap; opacity: 0; transition: opacity .15s; }
-.g3-side { width: 360px; display: flex; flex-direction: column; gap: 22px; }
+.g3-side { width: 360px; flex-direction: column; gap: 22px; }
 .g3-side h4 { font-family: var(--f-sc); font-weight: 500; font-size: 20px; letter-spacing: .03em; color: var(--strong); margin-bottom: 8px; }
 .btns { display: flex; flex-wrap: wrap; gap: 7px; }
 .btn { pointer-events: auto; cursor: pointer; padding: 5px 13px; border: 1.5px solid var(--line); border-radius: 99px; background: var(--bg); color: var(--ink);
   font-family: var(--f-sans); font-weight: 500; font-size: 17px; }
 .btn.on { background: var(--strong); border-color: var(--strong); color: var(--bg); }
-.legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-family: var(--f-sans); font-size: 18px; color: var(--offfg); }
-.legend i { display: inline-block; width: 13px; height: 13px; border-radius: 50%; margin-right: 7px; vertical-align: -1px; }
-#g3-info { pointer-events: auto; overflow: auto; max-height: 330px; padding: 12px 16px; border-radius: 8px; background: var(--paper); font-size: 17px; line-height: 1.38; }
+#g3-info { pointer-events: auto; overflow: auto; max-height: 360px; padding: 12px 16px; border-radius: 8px; background: var(--paper); font-size: 17px; line-height: 1.38; }
 #g3-info h4 { font-family: var(--f-title); font-weight: 500; font-size: 22px; color: var(--strong); }
 #g3-info .cl { border-top: 1px solid var(--line); padding: 7px 0; }
 #g3-info .cl i { color: var(--muted); }
 #g3-info .qt { color: var(--offfg); font-style: italic; font-size: 15.5px; margin: 2px 0; }
 #g3-info .cite { font-size: 14.5px; }
 
-/* recipients of payments: small multiples of bars */
-.sm { background: var(--paper); border-radius: 8px; padding: 16px 18px; }
-.sm h4 { font-family: var(--f-title); font-weight: 500; font-style: italic; font-size: 22px; color: var(--strong); }
-.sm .sub { font-size: 16px; color: var(--muted); margin-bottom: 10px; }
-.sm .bar { margin: 7px 0; }
-.sm .bar .l { display: flex; justify-content: space-between; font-family: var(--f-sans); font-size: 17px; }
-.sm .bar .b { height: 10px; margin-top: 3px; border-radius: 3px; background: var(--red); }
+/* the diagram of the levels of time: each level fades in, its bars grow from the left, and its points appear */
+.levels-svg .lv-part { opacity: 0; transition: opacity .9s cubic-bezier(.22, 1, .36, 1); }
+.levels-svg .lv-part.on { opacity: var(--o); }
+.levels-svg .lv-bar { transform: scaleX(0); transform-box: fill-box; transform-origin: left; transition: transform 1.1s cubic-bezier(.22, 1, .36, 1) var(--d); }
+.levels-svg .lv-dot { transform: scale(0); transform-box: fill-box; transform-origin: center; transition: transform .7s cubic-bezier(.34, 1.4, .64, 1) var(--d); }
+.levels-svg .lv-part.on .lv-bar, .levels-svg .lv-part.on .lv-dot { transform: none; }
+.levels-svg .lv-link { stroke-dasharray: 400; stroke-dashoffset: 400; transition: stroke-dashoffset 1.4s cubic-bezier(.22, 1, .36, 1) var(--d); }
+.levels-svg .lv-part.on .lv-link { stroke-dashoffset: 0; }
+.marx-q { background: var(--paper); border-radius: 8px; padding: 14px 18px; }
+.marx-q .k { font-family: var(--f-sc); font-weight: 500; font-size: 18px; color: var(--muted); margin-bottom: 6px; }
+.marx-q p { font-size: 21px; line-height: 1.35; margin: 8px 0; color: var(--strong); }
+.div-levels { position: absolute !important; left: 72px; top: 470px; width: 760px; height: 300px; }
+.div-levels .levels-svg { width: 100%; height: 100%; }
 
-/* political events: cards on a time line */
-.event { position: absolute; left: 0; right: 0; padding: 12px 16px; background: var(--paper); border-radius: 8px; }
-.event .yr { font-family: var(--f-sc); font-weight: 500; font-size: 21px; color: var(--muted); }
-.event .ti { font-family: var(--f-title); font-weight: 500; font-size: 20px; line-height: 1.25; color: var(--strong); margin: 4px 0 6px; }
-.event .q { font-size: 16px; line-height: 1.38; }
-.event .cite { display: block; margin-top: 6px; font-size: 13.5px; }
+/* a reading of the facts is a Beamer block, like .box */
+.box.reading { margin-top: 22px; }
+.box.reading p { font-size: 21px; line-height: 1.42; }
+/* events: one table */
+.ev-table td { font-size: 18px; line-height: 1.38; }
+.ev-table td:first-child { white-space: nowrap; font-family: var(--f-sans); font-weight: 600; color: var(--strong); width: 130px; }
+.ev-table td:last-child { width: 420px; }
+
+/* appendix: references in two columns */
+.refs { columns: 2; column-gap: 40px; }
+.refs p { font-size: 15.5px; line-height: 1.35; margin-bottom: 7px; padding-left: 18px; text-indent: -18px; break-inside: avoid; }
+.btn i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 7px; vertical-align: 0; }
+
+.dx-table td:first-child { font-family: var(--f-sans); font-weight: 600; white-space: nowrap; }
+.dx-table td:first-child i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; background: var(--cc); margin-right: 10px; vertical-align: -1px; }
+.dx-table td { font-size: 19px; }
+
+/* the research question, full screen */
+.slide.standout { display: flex; align-items: center; justify-content: center; padding: 0 140px; }
+.standout-box { max-width: 1300px; }
+.standout-box .q-main { font-family: var(--f-title); font-size: 42px; line-height: 1.32; color: var(--strong); }
+.standout-box .q-sub { font-size: 27px; line-height: 1.42; color: var(--offfg); margin-top: 28px; }
+
+/* contradiction and resolution: blocks in a row */
+.dialectic { display: flex; align-items: stretch; gap: 10px; }
+.dialectic .box { flex: 1; }
+.dialectic .arrow { align-self: center; font-size: 28px; color: var(--muted); }
+#mt-claim { margin-top: 10px; }
+
+/* on a divider, the diagram is small: only the bars, the points and the names of the levels */
+.div-levels .levels-svg text:not(.band-label) { display: none; }
+.div-levels .levels-svg .band-label { font-size: 36px; }
+.div-levels .levels-svg .lv-link, .div-levels .levels-svg line { display: none; }
+
+
+/* at the end of the zoom on a divider, only the level of the part is visible */
+.divider[data-zoom="bed"] .levels-svg.only .lv-part:not([data-part="bed"]),
+.divider[data-zoom="conj"] .levels-svg.only .lv-part:not([data-part="conj"]),
+.divider[data-zoom="events"] .levels-svg.only .lv-part:not([data-part="events"]) { opacity: 0; }
+.divider .levels-svg.only > g:not(.lv-part) { opacity: 0; transition: opacity .9s ease; }
+
+/* on a divider, the diagram is in white and grey, like the title of the divider over the photo */
+.div-levels .levels-svg rect { fill: #ffffff !important; opacity: .85; }
+.div-levels .levels-svg .lv-part[data-part] rect { stroke: #8a8580; stroke-width: 1.5; }
+.div-levels .levels-svg circle { fill: #6f6a65 !important; }
+.div-levels .levels-svg .band-label { fill: #4a4542 !important; }
+.divider[data-zoom="bed"] .lv-part[data-part="bed"] rect,
+.divider[data-zoom="conj"] .lv-part[data-part="conj"] rect { fill: #d9d6d2 !important; opacity: 1; }
+.divider[data-zoom="events"] .lv-part[data-part="events"] circle { fill: #3c3836 !important; }
+
+/* study area: the rulers of 1881, in the same grid as the river key */
+.territory { display: flex; flex-direction: column; gap: 8px; margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); }
+.territory div { display: grid; grid-template-columns: 140px 1fr; font-size: 22px; }
+.territory span { font-family: var(--f-sans); font-weight: 500; color: var(--strong); }
+.territory h3 { margin: 0 0 4px; }
+
+/* study area: a smaller key beside the larger map */
+#s-region .rivers div { font-size: 17px; grid-template-columns: 46px 74px 1fr; }
+#s-region .rivers i { width: 32px; }
+#s-region .territory div { font-size: 17px; grid-template-columns: 90px 1fr; }
+#s-region .territory h3 { font-size: 19px; }
+#s-region .maplegend { font-size: 15px; gap: 6px 18px; }
+#s-region .row { gap: 28px !important; }
+/* the key of the map at a readable size, at the top of its column */
+#s-region .rivers div { font-size: 20px; grid-template-columns: 48px 90px 1fr; }
+#s-region .territory div { font-size: 20px; grid-template-columns: 110px 1fr; }
+#s-region .territory h3 { font-size: 21px; }
+#s-region .maplegend { font-size: 18px; margin-top: 22px; }

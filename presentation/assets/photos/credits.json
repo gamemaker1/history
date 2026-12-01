@@ -7,7 +7,8 @@
   "size": [
    2560,
    1707
-  ]
+  ],
+  "desc": "A flock on a mountain road in the Chenab valley, 1989"
  },
  "s1": {
   "title": "Gaddi shepherds having a good time (16260304116).jpg",
@@ -17,7 +18,8 @@
   "size": [
    2560,
    1920
-  ]
+  ],
+  "desc": "Gaddi shepherds at a camp on a summer pasture"
  },
  "s2": {
   "title": "BHARMANI TEMPLE BHARMOUR VIEW.jpg",
@@ -27,7 +29,8 @@
   "size": [
    2560,
    1920
-  ]
+  ],
+  "desc": "Brahmaur, a study village on the Ravi, from the Bharmani temple"
  },
  "s3": {
   "title": "Chandra River from Rohtang Himachal Jul19.jpg",
@@ -37,7 +40,8 @@
   "size": [
    2560,
    1707
-  ]
+  ],
+  "desc": "The Chandra valley from the Rohtang Pass, on the summer route to Lahaul"
  },
  "s4": {
   "title": "Gaddi shepherd alongwith essentialities of migration.jpg",
@@ -47,7 +51,8 @@
   "size": [
    2560,
    1707
-  ]
+  ],
+  "desc": "A Gaddi shepherd with the things that he carries on the migration"
  },
  "s5": {
   "title": "Chamba city and river Ravi, Himachal Pradesh India.jpg",
@@ -57,7 +62,8 @@
   "size": [
    2560,
    1847
-  ]
+  ],
+  "desc": "Chamba, the seat of the Raja, on the river Ravi"
  },
  "s6": {
   "title": "Kinnaur 344 (9527158279).jpg",
@@ -67,7 +73,8 @@
   "size": [
    2560,
    1714
-  ]
+  ],
+  "desc": "Kinnaur, in the valley of the upper Sutlej"
  },
  "s7": {
   "title": "Thenu Lahaul Himachal Jul16 D32 13040.jpg",
@@ -87,6 +94,35 @@
   "size": [
    2560,
    1707
-  ]
+  ],
+  "desc": "Sheep on a high meadow in Himachal Pradesh"
+ },
+ "gaddi1863": {
+  "title": "A Guddee Family, 22734001.jpg",
+  "artist": "Philip Henry Egerton",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:A_Guddee_Family,_22734001.jpg",
+  "desc": "A Gaddi family in 1863, eighteen years before the census of 1881"
+ },
+ "raja": {
+  "title": "Photograph of Raja Sham Singh of Chamba with his younger brother Mian Bhuri Singh.jpg",
+  "artist": "Unknown photographer",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Photograph_of_Raja_Sham_Singh_of_Chamba_with_his_younger_brother_Mian_Bhuri_Singh.jpg",
+  "desc": "Raja Sham Singh of Chamba, with his younger brother Mian Bhuri Singh. Sham Singh was the Raja in 1874 and in 1881"
+ },
+ "deodar": {
+  "title": "Deodar forest .jpg",
+  "artist": "WP iampiyushnegi",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Deodar_forest_.jpg",
+  "desc": "A deodar forest in Himachal Pradesh. From 1948, the Forest Department issued the permits for grazing in the forests and on the pastures"
+ },
+ "shipki": {
+  "title": "Shipki la.jpg",
+  "artist": "Rakeshk9548",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Shipki_la.jpg",
+  "desc": "Shipki La, the pass to Tibet on the upper Sutlej. After the dispute between India and China, the trade through this pass almost stopped"
  }
 }

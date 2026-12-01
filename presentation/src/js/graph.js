@@ -1,14 +1,14 @@
-/* Knowledge graph in 3D. A node is an actor, a place or a resource, and its colour is its type.
-   A line is one sourced claim. A neutral halo is a conjuncture. Each node is in the conjuncture
-   that has most of its claims. A selected node shows its relations as labels on its lines. */
+// Knowledge graph in 3D. A node is an actor, a place or a resource, and a line is one sourced claim.
+// A node has the colour of the conjuncture with most of its claims, as in the diagram of the levels.
+// A halo is a conjuncture. A selected node shows its relations as labels on its lines.
 
-const CONJUNCTURES = [["cycle", "Herding cycle"], ["standing", "Standing order"], ["two_sovereigns", "Two sovereigns"], ["princely_pastures", "Raja's pastures"],
-  ["forest_department", "Forest Department"], ["roads_and_wages", "Roads and wages"], ["trade_and_credit", "Trade and credit"]];
+const CONJUNCTURES = CONJ_INFO.map(([key, name]) => [key, name]);
+const INTRO_MS = 2600;
 const NODE_TYPES = [ // index matches TYPES in build_deck.py
-  ["Group", "Groups", "--blue"], ["Role", "Roles", "--aqua"], ["Place", "Places", "--ochre"], ["Authority", "Authorities", "--plum"],
-  ["Event", "Events", "--red"], ["Resource", "Resources", "--green"], ["Person", "People", "--orange"], ["River", "Rivers", "--sky"],
+  ["Group", "Groups"], ["Role", "Roles"], ["Place", "Places"], ["Authority", "Authorities"],
+  ["Event", "Events"], ["Resource", "Resources"], ["Person", "People"], ["River", "Rivers"],
 ];
-const GRAPH_W = 1090, GRAPH_H = 690;
+const GRAPH_W = 1090, GRAPH_H = 640;
 const MAX_RELATION_LABELS = 10;
 const relationText = r => r.toLowerCase().replace(/_/g, " ");
 
@@ -51,7 +51,17 @@ function graphDraw() {
   const canvas = $("#g3"), ctx = canvas.getContext("2d");
   if (canvas.width !== GRAPH_W * 2) { canvas.width = GRAPH_W * 2; canvas.height = GRAPH_H * 2; }
   ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.clearRect(0, 0, GRAPH_W, GRAPH_H);
-  const N = D.graph.nodes, E = D.graph.edges, P = graphProjector(), pos = N.map(n => P(n[0], n[1], n[2]));
+  const N = D.graph.nodes, E = D.graph.edges, P = graphProjector();
+  // In the introduction, each node flies from its start point (a page that we read) to its place in the graph.
+  const t = graph.intro ? Math.min(1, (performance.now() - graph.intro.t0) / INTRO_MS) : 1, intro = STATIC ? 1 : Math.max(0, (t - .6) / .4);
+  const pos = N.map((n, i) => {
+    const p = P(n[0], n[1], n[2]);
+    if (t >= 1 || !graph.intro) return p;
+    // each node starts a little later than the one before it, up to 30% of the introduction
+    const delay = (i % 97) / 97 * .3, qi = ease(Math.min(1, Math.max(0, (t - delay) / (1 - .3)))), [sx, sy] = graph.intro.from[i];
+    return [sx + (p[0] - sx) * qi, sy + (p[1] - sy) * qi, p[2], p[3], p[4]];
+  });
+  if (t >= 1) graph.intro = null;
   const sel = graph.selected, layer = graph.layer, hasSel = sel >= 0, hasLayer = layer >= 0;
   const selEdges = new Set(hasSel ? graph.adjacent[sel] : []);
   const neighbours = new Set([...selEdges].flatMap(i => [E[i][0], E[i][1]]));
@@ -59,17 +69,18 @@ function graphDraw() {
 
   // conjuncture halos, far to near
   const halos = graph.clusters.map((c, k) => c && { k, p: P(...c.centre), r: c.radius }).filter(Boolean).sort((a, b) => b.p[2] - a.p[2]);
-  ctx.fillStyle = css("--paper2");
   for (const { k, p, r } of halos) {
-    ctx.globalAlpha = hasSel ? .25 : !hasLayer ? .5 : layer === k ? .75 : .15;
+    ctx.fillStyle = conjColour(k);
+    ctx.globalAlpha = (hasSel ? .04 : !hasLayer ? .1 : layer === k ? .18 : .03) * intro;
     ctx.beginPath(); ctx.arc(p[0], p[1], r * p[4] * p[3] * 1.12, 0, 7); ctx.fill();
   }
 
   // claims: faint by default, dark for the selection
   E.forEach((e, i) => {
     let alpha = .07, width = .6, colour = muted;
-    if (hasSel) [alpha, width, colour] = selEdges.has(i) ? [.85, 1.6, strong] : [.015, .6, muted];
-    else if (hasLayer) [alpha, width, colour] = e[2] === layer ? [.4, 1, strong] : [.015, .6, muted];
+    if (hasSel) [alpha, width, colour] = selEdges.has(i) ? [.85, 1.6, conjColour(e[2])] : [.015, .6, muted];
+    else if (hasLayer) [alpha, width, colour] = e[2] === layer ? [.45, 1, conjColour(e[2])] : [.015, .6, muted];
+    alpha *= intro;
     const a = pos[e[0]], b = pos[e[1]];
     ctx.globalAlpha = alpha; ctx.strokeStyle = colour; ctx.lineWidth = width;
     ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
@@ -82,7 +93,7 @@ function graphDraw() {
     let alpha = .4 + .6 * (1 - (z - zmin) / (zmax - zmin + 1e-6));
     if (hasSel) alpha = i === sel || neighbours.has(i) ? 1 : .06;
     else if (hasLayer) alpha = n[7][layer] > 0 ? 1 : .06;
-    ctx.globalAlpha = alpha; ctx.fillStyle = css(NODE_TYPES[n[4]][2]);
+    ctx.globalAlpha = alpha; ctx.fillStyle = conjColour(n[3]);
     ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
     if (i === sel || i === graph.hover) { ctx.globalAlpha = 1; ctx.strokeStyle = strong; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r + 2.5, 0, 7); ctx.stroke(); }
   }
@@ -172,15 +183,14 @@ function graphButtons() {
   const box = $("#g3-btns"); box.innerHTML = "";
   const add = (k, label) => {
     const b = document.createElement("button");
-    b.className = "btn"; b.textContent = label;
+    b.className = "btn";
+    b.innerHTML = k < 0 ? label : `<i style="background:${conjColour(k)}"></i>${label}`;
     b.onclick = () => { graph.layer = k; graph.selected = -1; $$(".btn", box).forEach(x => x.classList.toggle("on", x === b)); graphInfo(); graphDraw(); };
     box.appendChild(b);
     return b;
   };
   add(-1, "All").classList.add("on");
   CONJUNCTURES.forEach(([, label], k) => { if (graph.clusters[k]) add(k, label); });
-  const present = new Set(D.graph.nodes.map(n => n[4]));
-  $("#g3-legend").innerHTML = NODE_TYPES.filter((_, k) => present.has(k)).map(([, plural, col]) => `<span><i style="background:${css(col)}"></i>${plural}</span>`).join("");
 }
 
 function graphPointer() {
@@ -211,14 +221,15 @@ function graphPointer() {
   canvas.onmouseleave = () => { graph.hover = -1; tip.style.opacity = 0; };
 }
 
-VISUALS["s-graph"] = {
-  enter() {
-    if (!graph.adjacent) graphSetup();
-    graph.selected = -1; graph.layer = -1;
-    graphButtons(); graphPointer(); graphInfo();
-    cancelAnimationFrame(graph.frame);
-    const loop = () => { graphDraw(); graph.frame = requestAnimationFrame(loop); };
-    if (STATIC) graphDraw(); else loop();
-  },
-  leave() { cancelAnimationFrame(graph.frame); window.onmouseup = null; },
-};
+// The graph is the last step of the method slide. The method visual starts and stops it.
+// "from" gives a start point on the canvas for each node, for the introduction. Without it, the graph has no introduction.
+function graphStart(from) {
+  if (!graph.adjacent) graphSetup();
+  graph.selected = -1; graph.layer = -1;
+  graph.intro = from && !STATIC ? { t0: performance.now(), from } : null;
+  graphButtons(); graphPointer(); graphInfo();
+  cancelAnimationFrame(graph.frame);
+  const loop = () => { graphDraw(); graph.frame = requestAnimationFrame(loop); };
+  if (STATIC) graphDraw(); else loop();
+}
+function graphStop() { cancelAnimationFrame(graph.frame); window.onmouseup = null; }

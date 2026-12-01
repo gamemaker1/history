@@ -3,12 +3,12 @@
 /* lists with plain typographic bullets */
 ul.pts { list-style: none; }
 ul.pts li { position: relative; padding-left: 28px; margin: 14px 0; }
-ul.pts li::before { content: "\2022"; position: absolute; left: 4px; color: var(--accent); }
+ul.pts li::before { content: "\2022"; position: absolute; left: 4px; color: var(--focus); }
 
 /* blocks: a parchment title bar above a card body, as in Beamer blocks */
 .box { background: var(--paper); border-radius: 8px; padding: 0 26px 22px; overflow: hidden; }
 .box > h3:first-child { margin: 0 -26px 16px; padding: 10px 26px; background: var(--paper2); font-size: 26px; }
-.summary { margin-top: 26px; padding: 16px 22px; background: var(--paper); border-left: 4px solid var(--accent); border-radius: 4px; font-size: 24px; line-height: 1.42; }
+.summary { margin-top: 26px; font-size: 24px; line-height: 1.42; color: var(--strong); }
 
 /* tables with booktabs rules */
 table.t { border-collapse: collapse; }
@@ -19,17 +19,9 @@ table.t td { padding: 8px 22px 8px 0; font-size: 23px; vertical-align: top; font
 table.t tr:last-child td { border-bottom: 2px solid var(--strong); }
 table.t .n { text-align: right; }
 table.t tr.tot td { font-weight: 700; border-top: 1px solid var(--strong); }
-table.t tr.diff td { background: color-mix(in srgb, var(--ochre) 16%, transparent); }
 #s-basis table.t td:nth-child(2) { white-space: nowrap; }
-#s-property table.t td:first-child, #s-valleys table.t td:first-child { width: 230px; }
 
 /* outline: one column, the section name and its subtitle on one line */
-ol.outline { list-style: none; counter-reset: o; max-width: 1200px; }
-ol.outline li { counter-increment: o; display: grid; grid-template-columns: 70px auto 1fr; align-items: baseline; padding: 13px 0; border-bottom: 1px solid var(--line); }
-ol.outline li:last-child { border-bottom: none; }
-ol.outline li::before { content: counter(o); font-family: var(--f-sans); font-weight: 500; font-size: 30px; color: var(--muted); font-variant-numeric: lining-nums; }
-ol.outline b { font-family: var(--f-title); font-weight: 500; font-size: 31px; color: var(--strong); }
-ol.outline span { font-size: 23px; color: var(--muted); margin-left: 26px; }
 
 /* motivation: a key column and a text column */
 .chain .link { display: grid; grid-template-columns: 150px 1fr; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--line); }
@@ -39,21 +31,7 @@ ol.outline span { font-size: 23px; color: var(--muted); margin-left: 26px; }
 .chain .v { font-size: 24px; line-height: 1.42; }
 
 /* method: four steps and two example claims */
-.flow { display: flex; gap: 16px; }
-.fstep { flex: 1; display: flex; flex-direction: column; gap: 6px; background: var(--paper); border-radius: 8px; padding: 16px 18px; }
-.fstep .n { width: 34px; height: 34px; border-radius: 50%; background: var(--strong); color: var(--bg); display: flex; align-items: center; justify-content: center;
   font-family: var(--f-sans); font-weight: 500; font-size: 19px; font-variant-numeric: lining-nums; }
-.fstep b { font-family: var(--f-title); font-weight: 500; font-size: 23px; color: var(--strong); }
-.fstep span { font-size: 18.5px; line-height: 1.38; color: var(--offfg); }
-.claim { flex: 1; background: var(--paper); border-radius: 8px; padding: 18px 20px; }
-.claim .spo { font-family: var(--f-sans); font-weight: 500; font-size: 21px; margin: 8px 0 10px; }
-.claim .p { display: inline-block; margin: 0 4px; padding: 1px 8px; border-radius: 4px; background: var(--blue); color: var(--bg); font-size: 16px; }
-.claim .p.grey { background: var(--muted); }
-.claim .quote { font-style: italic; font-size: 19px; line-height: 1.4; padding-left: 12px; border-left: 3px solid var(--line); }
-.claim .meta { font-size: 16px; line-height: 1.4; color: var(--muted); margin-top: 10px; }
-.tag-ok, .tag-no { display: inline-block; padding: 2px 10px; border-radius: 4px; color: var(--bg); font-family: var(--f-sc); font-weight: 700; font-size: 15px; letter-spacing: .05em; }
-.tag-ok { background: var(--green); }
-.tag-no { background: var(--red); }
 
 /* appendix cards */
 .detail { background: var(--paper); border-radius: 8px; padding: 14px 16px; font-size: 16.5px; line-height: 1.42; }
@@ -61,23 +39,95 @@ ol.outline span { font-size: 23px; color: var(--muted); margin-left: 26px; }
 .detail .cite { display: block; margin-top: 6px; font-size: 14px; }
 #credit-list div { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 18px; }
 
-/* dark title slide, as in the \titleframe of the theme */
-#s-title { padding: 0; background: var(--night); color: var(--bg); }
-#title-profile { position: absolute !important; inset: 0; width: 100%; height: 100%; }
-.title-photo { position: absolute !important; right: 0; top: 0; width: 44%; height: 100%; background-size: cover; background-position: 60% center; filter: saturate(.75) sepia(.12); }
-.title-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--night) 0%, rgba(32, 29, 29, 0) 30%); }
-.titlebox { position: absolute !important; left: 64px; top: 96px; width: 820px; }
-.eyebrow { font-family: var(--f-sc); font-weight: 500; font-size: 22px; letter-spacing: .04em; color: var(--night-soft); margin-bottom: 18px; }
-h1.display { font-family: var(--f-sans); font-weight: 900; font-size: 74px; line-height: 1.04; color: var(--bg); font-variant-numeric: lining-nums; }
-h1.display .years { display: block; color: var(--night-soft); font-weight: 500; }
-.subtitle { font-family: var(--f-sans); font-weight: 500; font-size: 30px; line-height: 1.25; color: var(--night-soft); margin-top: 20px; }
-.names { display: flex; flex-wrap: wrap; gap: 10px 40px; margin-top: 36px; }
-.names span { font-weight: 700; font-size: 30px; color: var(--bg); }
-.course { font-style: italic; font-size: 21px; color: var(--night-dim); margin-top: 14px; }
-.profile-cap { position: absolute !important; left: 64px; bottom: 18px; font-style: italic; font-size: 15px; color: var(--night-dim); }
-.credit { position: absolute !important; right: 18px; bottom: 12px; max-width: 700px; text-align: right; font-size: 12px; color: var(--night-soft); }
+/* photo slides: the title, the dividers and the closing slide. A Himalayan photograph fills the slide,
+   and a light veil from the left keeps the text readable. */
+.slide.photo { padding: 0; background: var(--bg); }
+.photo-bg { position: absolute !important; inset: 0; background-size: cover; background-position: center; filter: saturate(.85) brightness(1.04); }
+.photo-veil { position: absolute !important; inset: 0;
+  background: linear-gradient(90deg, rgba(255, 248, 231, .97) 0%, rgba(255, 248, 231, .93) 36%, rgba(255, 248, 231, .55) 58%, rgba(255, 248, 231, 0) 80%); }
+.credit { position: absolute !important; right: 18px; bottom: 12px; max-width: 700px; text-align: right; font-size: 12px; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
 
-/* photo slides on the dark canvas */
-.slide.photo { padding: 0; background: var(--night); }
-.photo-bg { position: absolute !important; inset: 0; background-size: cover; background-position: center; filter: saturate(.8); }
-.photo-veil { position: absolute !important; inset: 0; background: linear-gradient(90deg, rgba(32, 29, 29, .94) 0%, rgba(32, 29, 29, .86) 38%, rgba(32, 29, 29, .3) 66%, rgba(32, 29, 29, 0) 85%); }
+.titlebox { position: absolute !important; left: 72px; top: 150px; width: 820px; }
+h1.display { font-family: var(--f-sans); font-weight: 900; font-size: 76px; line-height: 1.04; color: var(--strong); font-variant-numeric: lining-nums; }
+h1.display .years { display: block; color: var(--focus); font-weight: 500; }
+.subtitle { font-family: var(--f-sans); font-weight: 500; font-size: 30px; line-height: 1.25; color: var(--offfg); margin-top: 20px; }
+.names { display: flex; flex-wrap: wrap; gap: 10px 40px; margin-top: 40px; }
+.names span { font-weight: 700; font-size: 30px; color: var(--strong); }
+.course { font-style: italic; font-size: 21px; color: var(--muted); margin-top: 14px; }
+#s-thanks .titlebox { top: 260px; }
+
+/* dividers: the number of the section in its colour, the title, and the lead sentence */
+.divbox { position: absolute !important; left: 72px; top: 90px; width: 900px; }
+.divider .divbox p { font-size: 28px; }
+.divbox .secno { font-family: var(--f-sc); font-weight: 700; font-size: 26px; letter-spacing: .06em; color: var(--focus); }
+.divbox .secno::after { content: ""; display: block; width: 90px; height: 5px; border-radius: 3px; background: var(--focus); margin: 14px 0 18px; }
+.divbox h1 { font-family: var(--f-sans); font-weight: 900; font-size: 92px; line-height: 1.02; color: var(--strong); }
+.divbox p { font-size: 32px; line-height: 1.35; color: var(--offfg); margin-top: 22px; }
+
+/* a sentence above a full-width figure */
+.body-lead { font-size: 24px; line-height: 1.4; margin-bottom: 18px; color: var(--ink); }
+
+/* a small table with the text of the slide around it */
+.wrap::after { content: ""; display: block; clear: both; }
+.wrap table.float-right { float: right; width: 400px; margin: 0 0 18px 40px; }
+.wrap ul.pts { display: block; }
+table.mini caption { caption-side: top; text-align: left; font-family: var(--f-title); font-style: italic; font-size: 19px; color: var(--strong); padding-bottom: 6px; }
+table.mini td { font-size: 19px; padding: 5px 8px; }
+
+/* the appendix fills the page */
+#s-details .grid4 { position: absolute; top: 170px; bottom: 40px; left: 64px; right: 64px; grid-template-rows: repeat(3, 1fr); gap: 18px; }
+#s-details .detail { font-size: 19px; display: flex; flex-direction: column; }
+#s-details .detail b { font-size: 23px; }
+#s-details .detail .cite { margin-top: auto; padding-top: 8px; font-size: 15px; }
+#s-references .refs { column-gap: 56px; }
+#s-references .refs p { font-size: 18px; line-height: 1.38; margin-bottom: 10px; }
+#credit-list { columns: 2; column-gap: 56px; }
+#credit-list div { font-size: 19px; break-inside: avoid; }
+#credit-list div { overflow-wrap: anywhere; }
+
+/* the appendix: larger text, so that each page is full */
+#s-details .detail { font-size: 21px; }
+#s-details .detail b { font-size: 25px; }
+#s-references .refs p { font-size: 19px; line-height: 1.36; margin-bottom: 9px; }
+#credit-list div { font-size: 22px; padding: 12px 0; }
+#s-credits p.small { font-size: 21px; }
+#s-conclusion .body-lead { font-size: 27px; color: var(--strong); margin-bottom: 26px; }
+
+/* the answers to the research question: the question, the answer, and the evidence */
+.qa { display: grid; grid-template-columns: 520px 90px 1fr; column-gap: 32px; align-items: start; }
+.qa > * { padding: 14px 0; border-top: 1px solid var(--line); margin: 0; }
+.qa .q { font-family: var(--f-title); font-size: 23px; line-height: 1.32; color: var(--strong); }
+.qa .a { font-family: var(--f-sans); font-weight: 700; font-size: 24px; }
+.qa .a.yes { color: var(--focus); }
+.qa .a.no { color: var(--loss); }
+.qa p { font-size: 20px; line-height: 1.42; }
+.qa > * { padding: 18px 0; }
+.qa .q { font-size: 26px; }
+.qa .a { font-size: 28px; }
+.qa p { font-size: 22px; }
+#s-method-result .body-lead { font-size: 28px; color: var(--strong); margin-bottom: 26px; }
+/* the reading of each slide is in the main text colour */
+.body-note { font-size: 22px; color: var(--ink); }
+#s-valleys .compare > p, #s-valleys .compare > .rl { padding: 10px 0; font-size: 20px; }
+#s-valleys .body-note { margin-top: 16px; padding-top: 10px; }
+/* details: the citation under its text, and the free space between the rows */
+#s-details .grid4 { grid-template-rows: repeat(3, auto); align-content: space-evenly; }
+#s-details .detail { display: block; }
+#s-details .detail .cite { margin-top: 10px; padding-top: 0; }
+.body-note { border-top: none !important; padding-top: 0 !important; margin-top: 22px; }
+/* credits: one column, with the links in a smaller size on their own line */
+#credit-list { columns: 1 !important; }
+#credit-list div { font-size: 19px; padding: 9px 0; }
+#credit-list .url { display: block; font-size: 14px; color: var(--muted); margin-top: 2px; }
+
+/* the dialectic: three stages in rows, and three processes in columns */
+.dx { display: grid; grid-template-columns: 150px repeat(3, 1fr); column-gap: 32px; align-items: start; }
+.dx h3 { margin: 0 0 6px; }
+.dx > p, .dx > .rl { padding: 12px 0; border-top: 1px solid var(--line); margin: 0; font-size: 20px; line-height: 1.4; }
+.dx > .rl { font-family: var(--f-sans); font-weight: 600; font-size: 19px; color: var(--strong); }
+#s-valleys .body-lead { font-size: 22px; margin-bottom: 14px; }
+.compare > p.span2 { grid-column: span 2; }
+#s-dialectic .body-lead { font-size: 22px; margin-bottom: 14px; }
+.dx > p, .dx > .rl { padding: 16px 0; font-size: 22px; }
+#s-dialectic .body-lead { font-size: 24px; margin-bottom: 20px; }
+#s-valleys .compare > p, #s-valleys .compare > .rl { font-size: 21px; padding: 12px 0; }

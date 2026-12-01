@@ -28,7 +28,9 @@ const DASH = { summer: "34 20", winter: "1 20" };
 VISUALS["s-region"] = {
   enter() {
     const svg = $("#map-svg"); clear(svg);
-    const [x0] = project(75.82, 32), [x1] = project(78.98, 32), [, yc] = project(77, 32.05), w = x1 - x0, h = w * 640 / 760;
+    // The extent from north to south is fixed. A wider map shows more country to the east and the west.
+    const [xa] = project(75.82, 32), [xb] = project(78.98, 32), [, yc] = project(77, 32.05), h = (xb - xa) * 540 / 680;
+    const w = h * svg.width.baseVal.value / svg.height.baseVal.value, x0 = (xa + xb) / 2 - w / 2;
     svg.setAttribute("viewBox", `${x0} ${yc - h / 2} ${w} ${h}`);
     svgEl("image", { href: D.relief, x: 0, y: 0, width: D.map.w, height: D.map.h, style: "filter: sepia(.35) saturate(.55) brightness(1.06) contrast(.92)" }, svg);
 

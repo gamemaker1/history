@@ -1,0 +1,37 @@
+<section class="slide" id="s-method" data-title="From Pages to a Knowledge Graph">
+  <h2>From Pages to a Knowledge Graph</h2>
+  <div class="row method-body" style="gap:30px;align-items:flex-start">
+    <div id="mt-stage">
+      <canvas id="mt-canvas"></canvas>
+      <div class="mt-layer" data-on="2">
+        <div class="box"><h3>Brahmaur survey, PDF p. 55</h3>
+          <p class="mt-quote">“… <u>The pohals, when hired, are given (1) free meals, (2) free clothing and wool for the family</u>, (3) two or four sheep per hundred sheep and goats …”</p></div>
+        <svg id="mt-claim" viewBox="0 0 900 260" width="900" height="260"></svg>
+      </div>
+      <div class="mt-layer" data-on="3">
+        <ul class="pts">
+          <li>A script kept a claim only if its quotation is on the cited page.</li>
+          <li>A second model then compared each claim with its page.</li>
+          <li>The graph has the 1,856 claims that passed both checks.</li>
+        </ul>
+      </div>
+    </div>
+    <ol class="mt-steps">
+      <li><b>Page scores</b><span>We counted the herding words on each of 6,693 pages. Each row is one volume, and a darker tile has more herding words.</span></li>
+      <li><b>Selection</b><span>We read the 510 pages with the highest scores, 428 from 1961 and 82 colonial.</span></li>
+      <li><b>Claims</b><span>A language model proposed claims. Each claim has a subject, a relation, an object and a quotation.</span></li>
+      <li><b>Checks</b><span>A script kept a claim only if its quotation occurs on the cited page. A second model compared each claim with its page.</span></li>
+      <li><b>Graph</b><span>The 1,856 supported claims are the lines between 854 nodes.</span></li>
+    </ol>
+    <div id="g3-wrap"><canvas id="g3"></canvas><div id="g3-tip"></div></div>
+    <div class="g3-side">
+      <div><h4>Conjunctures</h4><div class="btns" id="g3-btns"></div></div>
+      <div id="g3-info"></div>
+    </div>
+  </div>
+  <div class="srcs">Sources: <span class="cite page" data-k="Brahmaur:55">Brahmaur survey, PDF p. 55</span></div>
+  <aside class="notes"><ul>
+    <li>Press the arrow key once for each of the five steps. In the last step, the graph is interactive. Drag to rotate it, and select a node to read its claims.</li>
+    <li>The model only proposes claims. A script checks each claim against the page. If the scanned text has errors, a true claim can fail the check, as in the Sipi example. We accepted this loss to exclude invented claims.</li>
+  </ul></aside>
+</section>

@@ -1,18 +1,18 @@
 """Build presentation/index.html, an offline HTML slide deck, and presentation/pages/.
 
-The sources are in presentation/src:
-  index.html              the page shell
-  slides/NN-section/      one folder for each section, in the order of the folder names
-    section.json          the number, title, summary, lead sentence, photograph and colour of the section
-    NN-name.html          one file for each slide, in the order of the file names
-  css/*.css               the styles, joined in the order of CSS_FILES
-  js/*.js                 the scripts, joined in the order of JS_FILES into one function scope
+The sources of the deck are in presentation/src.
 
-The build makes a divider slide for each section with a section.json, and the outline
-from the same files. It embeds the data of the analysis, the fonts and the photographs
-in index.html. It writes an image of every cited source page to presentation/pages/,
-and the deck loads these images only when a reader opens a source. Run it from the
-project folder:
+- index.html is the page shell.
+- The folder slides has one folder for each section, in the order of the folder names.
+- Each folder has a section.json with the number, title, lead, photograph and zoom of the section.
+- Each folder has one file for each slide, in the order of the file names.
+- The folder css has the styles. The build joins them in the order of CSS_FILES.
+- The folder js has the scripts. The build joins them in the order of JS_FILES into one function scope.
+
+The build makes a divider slide for each section with a photograph. It embeds the data of the
+analysis, the fonts and the photographs in index.html. It writes an image of each cited source
+page to presentation/pages/. The deck loads these images only when a reader opens a source.
+Run the build from the project folder:
 
     .venv/bin/python presentation/build_deck.py
 """
@@ -35,10 +35,10 @@ DECK = ROOT / "presentation"
 SRC = DECK / "src"
 A = ROOT / "analysis"
 sys.path.insert(0, str(ROOT / "scripts"))
-from corpus import pdf_path, source_text  # noqa: E402
+from corpus import TEXT, page_text, pdf_path, source_text  # noqa: E402
 
 CSS_FILES = ["theme", "layout", "components", "visuals"]
-JS_FILES = ["util", "engine", "overlays", "map", "graph", "method", "route", "charts", "events", "payments", "main"]
+JS_FILES = ["util", "engine", "overlays", "map", "graph", "method", "levels", "charts", "main"]
 
 
 def jpeg_uri(img, q=70):
@@ -59,38 +59,35 @@ def read_sections():
 
 
 def tag_slide(html, meta):
-    """Give the <section> tag of a slide the name and the colour of its section."""
-    if not meta:
-        return html.replace('<section class="slide"', '<section data-section="" class="slide"', 1)
-    attrs = f'data-section="{meta["number"]} {meta["title"]}" style="--sec: var({meta["colour"]})"'
-    return re.sub(r"<section ", f"<section {attrs} ", html, count=1)
+    """Give the <section> tag of a slide the name of its section."""
+    name = f'{meta["number"]} {meta["title"]}'.strip() if meta else ""
+    return re.sub(r"<section ", f'<section data-section="{name}" ', html, count=1)
 
 
 def divider(meta):
-    """A divider slide: the photograph of the section under a light veil, with its number, title and lead."""
-    label = "Appendix" if meta["number"] == "A" else f"Section {meta['number']}"
+    """A divider slide. It has the photograph of the part under a light veil, and the title and the lead of the part.
+    It also has the diagram of the levels of time, which zooms into the level of the part."""
+    label = "Appendix" if meta["number"] == "A" else f"Part {meta['number']}"
     slug = re.sub(r"\W+", "-", meta["title"].lower())
-    return f'''<section data-section="{meta["number"]} {meta["title"]}" style="--sec: var({meta["colour"]})" class="slide photo divider" id="d-{slug}" data-title="{meta["title"]}" data-photo="{meta["photo"]}">
-  <div class="photo-bg"></div><div class="photo-veil"></div>
-  <div class="divbox"><div class="secno">{label}</div><h1>{meta["title"]}</h1><p>{meta["lead"]}</p></div>
-  <div class="credit" data-credit="{meta["photo"]}"></div>
-</section>'''
-
-
-def outline(sections):
-    items = [f'<li style="--sec: var({m["colour"]})"><b>{m["title"]}</b><span>{m["summary"]}</span></li>'
-             for m, _ in sections if m and m["number"] != "A"]
-    return "\n    ".join(items)
+    zoom = meta.get("zoom")
+    diagram = ('<div class="div-levels"><svg class="levels-svg" viewBox="0 0 1470 520" preserveAspectRatio="xMinYMin meet"></svg></div>'
+               if zoom else "")
+    zattr = f' data-zoom="{zoom}"' if zoom else ""
+    return (f'<section data-section="{meta["number"]} {meta["title"]}" class="slide photo divider" id="d-{slug}" '
+            f'data-title="{meta["title"]}" data-photo="{meta["photo"]}"{zattr}>\n'
+            f'  <div class="photo-bg"></div><div class="photo-veil"></div>\n'
+            f'  <div class="divbox"><div class="secno">{label}</div><h1>{meta["title"]}</h1><p>{meta["lead"]}</p></div>\n'
+            f'  {diagram}\n  <div class="credit" data-credit="{meta["photo"]}"></div>\n</section>')
 
 
 def build_slides():
     sections = read_sections()
     parts = []
     for meta, slides in sections:
-        if meta:
+        if meta and meta.get("divider", True):
             parts.append(divider(meta))
         parts += [tag_slide(s, meta) for s in slides]
-    return "\n".join(parts).replace("<!--__OUTLINE__-->", outline(sections))
+    return "\n".join(parts)
 
 
 # ---------------------------------------------------------------- data of the analysis
@@ -111,26 +108,25 @@ def fee_series():
              "remark": r.remark if isinstance(r.remark, str) else ""} for r in fees.itertuples()]
 
 
-def payment_recipients():
-    """For each conjuncture, the five recipients named most often in the payment claims."""
-    flows = pd.read_csv(A / "surplus" / "flows.csv")
-    out = {}
-    for conj, g in flows.groupby("conjuncture"):
-        rec = g.receiver_label.value_counts()
-        top = [x for x in rec.index if x.lower() != "households"][:5]
-        out[conj] = {"receivers": [{"label": t, "n": int(rec[t])} for t in top]}
+STUDY = ["Brahmaur", "Chitrari", "Devi-Kothi", "Maingal", "Kanum", "Kothi", "Nachar", "Shakrori", "Kupha", "Tandi", "Bir"]
+VOLUME_NAMES = {"Newell": "Newell", "Mahasu": "Mahasu handbook", "Simla": "Simla handbook", "Weaving": "Weaving survey",
+                "1881": "1881 census", "1931": "1931 census", "Rose Vol1": "Rose, Vol. 1", "Rose": "Rose, Vol. 2", "Rose Vol3": "Rose, Vol. 3"}
+
+
+def volumes():
+    """The pages of each volume as one string, with one character for each page. The digits 0 to 9 are the score
+    of a page that we did not read. The letters A to J are the score of a page that we read. The study villages come first, then the other 1961 surveys, the 1961 reports and the colonial volumes."""
+    pages = pd.concat([pd.read_csv(A / "candidate_pages.csv"), pd.read_csv(A / "candidate_pages_colonial.csv")])
+    scored = pages.score.rank(pct=True).mul(9).round().astype(int).clip(0, 9).where(pages.score > 0, 0)
+    pages = pages.assign(code=[("ABCDEFGHIJ" if sel else "0123456789")[v] for v, sel in zip(scored, pages.selected)])
+    group = lambda r: 0 if r.source in STUDY else 1 if r.kind == "village" else 2 if r.kind == "report" else 3
+    out = []
+    for name, g in pages.groupby("source", sort=False):
+        g = g.sort_values("page")
+        out.append({"name": VOLUME_NAMES.get(name, name), "key": name, "group": group(g.iloc[0]), "pages": "".join(g.code)})
+    order = {n: i for i, n in enumerate(STUDY)}
+    out.sort(key=lambda v: (v["group"], order.get(v["key"], 99), -len(v["pages"])))
     return out
-
-
-def page_scores():
-    """One character for each page: 0 to 9 is the score of a page that we did not read, A to J of a page that we read."""
-    heat = []
-    for f in ("candidate_pages.csv", "candidate_pages_colonial.csv"):
-        c = pd.read_csv(A / f)
-        q = (c.score.rank(pct=True) * 9).round().astype(int).clip(0, 9)
-        q[c.score <= 0] = 0
-        heat.append("".join(("ABCDEFGHIJ" if sel else "0123456789")[v] for v, sel in zip(q, c.selected)))
-    return heat
 
 
 LAYERS = ["cycle", "standing", "two_sovereigns", "princely_pastures", "forest_department", "roads_and_wages", "trade_and_credit"]
@@ -245,6 +241,160 @@ def write_pages(keys, dpi=96, q=58):
     return {k: "pages/" + page_file(k) for k in done}
 
 
+# ---------------------------------------------------------------- highlights of the quotations on the source pages
+def words_of(text):
+    return re.findall(r"[A-Za-z0-9]+", text)
+
+
+def find_span(page, quote):
+    """The start and end of a quotation in the text of a page, or None. The pattern allows for OCR noise between words."""
+    w = words_of(quote)
+    for n in (len(w), 8, 5):
+        if len(w) < min(n, 3):
+            continue
+        m = re.search(r"\W+".join(map(re.escape, w[:n])), page, re.I)
+        if m:
+            return m.start(), (m.end() if n == len(w) else min(len(page), m.start() + len(quote) + 10))
+    return None
+
+
+def boxes(src, page_no, quotes):
+    """Boxes around the words of the quotations in the scan, as fractions of the page. The boxes are from the text layer
+    of the PDF. A chunk of fewer than 20 letters is not searched, because a short chunk also matches at other places."""
+    out = []
+    try:
+        with pymupdf.open(pdf_path(source_text(src))) as d:
+            pg = d[page_no - 1]
+            for q in quotes:
+                w = words_of(q)
+                for i in range(0, len(w), 5):
+                    chunk = " ".join(w[i:i + 5])
+                    if len(chunk) < 20:
+                        continue
+                    hits = pg.search_for(chunk)
+                    if len(hits) <= 2:
+                        out += [[round(r.x0 / pg.rect.width, 4), round(r.y0 / pg.rect.height, 4),
+                                 round(r.x1 / pg.rect.width, 4), round(r.y1 / pg.rect.height, 4)] for r in hits]
+    except Exception:
+        pass
+    return out
+
+
+# Words that occur at least 6 times in the text of all the sources. The OCR makes different errors at different
+# places, so a frequent word is usually a correct word.
+_VOCAB = None
+_VOCAB_COUNTS = {}
+OCR_TOKEN = re.compile(r"[A-Za-z][A-Za-z0-9.;:!|\]\[~'^]*[A-Za-z]")
+
+
+def vocabulary():
+    global _VOCAB
+    if _VOCAB is None:
+        from collections import Counter
+        counts = Counter()
+        for path in TEXT.rglob("*.txt"):
+            if "layout" not in str(path):
+                counts.update(w.lower() for w in re.findall(r"[A-Za-z]{2,}", path.read_text(errors="ignore")))
+        _VOCAB = {w for w, n in counts.items() if n >= 6}
+        _VOCAB_COUNTS.update(counts)
+    return _VOCAB
+
+
+def correct_word(token):
+    """A frequent word that is close to an OCR token, with the case of the token, or the token itself."""
+    import difflib
+    vocab, low = vocabulary(), token.lower()
+    if low in vocab:
+        # a word with a capital letter inside, such as "seaSon", is an OCR error of case
+        return token if token.isupper() or token[1:].islower() else (token[0] + low[1:])
+    letters = re.sub(r"[^a-z]", "", low)
+    plain = low.isalpha() and (token.islower() or token[1:].islower())
+    # a plain word that is an inflection of a frequent word, such as "auctioned", is a correct word
+    if plain and any(low.endswith(e) and low[:-len(e)] in vocab for e in ("s", "es", "ed", "d", "er", "ers", "ing", "ly")):
+        return token
+    if letters in vocab and len(letters) >= len(low) - 1:
+        guess = letters
+    elif plain:
+        if _VOCAB_COUNTS.get(low, 0) > 1:
+            return token
+        # a plain word that occurs only once in all the sources is usually an OCR error of one letter
+        near = [w for w in vocab if abs(len(w) - len(low)) <= 1 and w[0] == low[0]]
+        match = difflib.get_close_matches(low, near, n=1, cutoff=.8)
+        if not match:
+            return token
+        guess = match[0]
+    else:
+        near = [w for w in vocab if abs(len(w) - len(low)) <= 2 and w[0] == letters[:1]]
+        match = difflib.get_close_matches(re.sub(r"[^a-z]", "l", low), near, n=1, cutoff=.8)
+        if not match:
+            return token
+        guess = match[0]
+    if token.isupper() and len(token) > 1 and not any(c.islower() for c in token[1:3]):
+        return guess.upper()
+    return guess.capitalize() if token[0].isupper() else guess
+
+
+def clean_ocr(text):
+    """The text of a page with the frequent OCR errors corrected, for the source viewer."""
+    text = OCR_TOKEN.sub(lambda m: correct_word(m.group()), text)
+    return re.sub(r"\s+([,.;:)])", r"\1", text)
+
+
+def marked_paragraphs(page, spans, quotes=None):
+    """The paragraphs around the quotations, with each quotation marked. Quotations close together share one paragraph."""
+    esc = lambda t: htmllib.escape(" ".join(t.split()))
+    windows = []
+    for start, end in sorted(spans):
+        a = max(page.rfind(". ", 0, max(0, start - 200)) + 2, 0)
+        b = page.find(". ", min(len(page), end + 200))
+        b = len(page) if b < 0 else b + 1
+        if windows and a <= windows[-1][1]:
+            windows[-1][1] = max(windows[-1][1], b); windows[-1][2].append((start, end))
+        else:
+            windows.append([a, b, [(start, end)]])
+    out = []
+    for a, b, marks in windows:
+        text, at = "", a
+        for start, end in marks:
+            start = max(start, at)
+            # the marked words are the quotation as it is on the slide, without OCR errors
+            quoted = quotes.get((start, end), page[start:end]) if quotes else page[start:end]
+            text += esc(clean_ocr(page[at:start])) + " <mark>" + esc(quoted) + "</mark> "
+            at = max(at, end)
+        out.append(text + esc(clean_ocr(page[at:b])))
+    return out
+
+
+def highlights(slides_html):
+    """For each cited page, the paragraphs with the quotations of the citing slides, and the boxes of these quotations."""
+    found = {}
+    for section in re.findall(r"<section .*?</section>", slides_html, re.S):
+        keys = set(re.findall(r'data-k="([\w -]+:\d+)"', section))
+        quotes = {re.sub(r"<[^>]+>", "", q) for q in re.findall(r"“([^”]{12,})”", section)}
+        for key in keys:
+            src, p = key.rsplit(":", 1)
+            try:
+                text = " ".join(page_text(source_text(src), int(p)).split())
+            except Exception:
+                continue
+            for q in quotes:
+                span = find_span(text, q)
+                if span:
+                    found.setdefault(key, (text, {}))[1][q] = span
+    out = {}
+    for key, (text, spans) in found.items():
+        src, p = key.rsplit(":", 1)
+        out[key] = {"paras": marked_paragraphs(text, list(spans.values()), {v: q for q, v in spans.items()}), "boxes": boxes(src, int(p), list(spans))}
+    print(f"highlights for {len(out)} pages")
+    return out
+
+
+def manual_highlights():
+    """The paragraphs and marks that a reader typed from the page images. They replace the OCR text of a page."""
+    path = ROOT / "presentation" / "assets" / "highlights.json"
+    return {k: {**v, "manual": True} for k, v in json.loads(path.read_text()).items()} if path.exists() else {}
+
+
 # ---------------------------------------------------------------- assemble
 def joined(folder, names, ext):
     return "\n".join(f"/* ---- {folder}/{n}{ext} ---- */\n" + (SRC / folder / f"{n}{ext}").read_text() for n in names)
@@ -259,9 +409,10 @@ def main():
         "photos": photos, "credits": credits,
         "relief": jpeg_uri(Image.open(DECK / "assets" / "relief.jpg"), 78),
         "map": json.loads((DECK / "assets" / "map.json").read_text()),
-        "villages": villages(), "fees": fee_series(), "surplus": payment_recipients(), "heat": page_scores(),
+        "villages": villages(), "fees": fee_series(), "volumes": volumes(),
         "graph": graph, "claims": claims, "stats": statistics(graph["nodes"], graph["edges"], edges),
         "pages": write_pages(cited_pages(slides + script, edges)),
+        "highlights": {**highlights(slides), **manual_highlights()},
     }
     page = (SRC / "index.html").read_text()
     for marker, value in [("<!--__SLIDES__-->", slides),

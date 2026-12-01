@@ -1,35 +1,43 @@
-/* Theme tokens. The colours and fonts follow the Gondolin Beamer theme:
-   a cosmic-latte canvas, parchment cards, gruvbox-light accents, and
-   Alegreya for text with Alegreya Sans for titles and navigation. */
+/* Theme tokens. The layout follows the Gondolin Beamer theme: a cosmic-latte canvas, parchment cards,
+   and the Alegreya fonts. Each colour has one meaning in the whole deck:
+     neutrals     the canvas, cards, rules, text and the context of a chart
+     focus        the main point of a chart (ochre); on the calendar, also winter in the low hills
+     loss         a loss or a rejection (red), and nothing else
+     rivers       a ramp from blue to purple, on the map and the altitude chart only
+     summer       the high pastures in summer (slate), on the calendar only
+     conjunctures one colour for each conjuncture, in the diagram of the levels of time, in the graph
+                  and on the slide of that conjuncture */
 :root {
-  /* canvas and text */
   --bg: #fff8e7;
-  --paper: #f3e7c4;          /* card body */
-  --paper2: #e6d5b8;         /* card title */
-  --line: #d8c7a1;           /* rules */
+  --paper: #f3e7c4;
+  --paper2: #e6d5b8;
+  --line: #d8c7a1;
   --faint: #bdae93;
-  --muted: #7c6f64;          /* headline, captions */
-  --offfg: #504945;          /* secondary text */
-  --ink: #282828;            /* body text */
-  --strong: #1d2021;         /* titles */
-  --accent: #504945;         /* bullets, as in the theme option accent=gray */
+  --muted: #7c6f64;
+  --offfg: #504945;
+  --ink: #282828;
+  --strong: #1d2021;
 
-  /* dark slides */
-  --night: #201d1d;
-  --night-soft: #bdae93;
-  --night-dim: #928374;
+  --focus: #b57614;
+  --focus-soft: #ecd6a8;
+  --loss: #9d0006;
+  --summer: #7d8fa8;
+  --snow: #d5d9de;
 
-  /* data colours, gruvbox light */
-  --red: #9d0006;
-  --orange: #af3a03;
-  --ochre: #b57614;
-  --green: #79740e;
-  --aqua: #427b58;
-  --blue: #076678;
-  --plum: #8f3f71;
-  --sky: #83a598;
+  --ravi: #076678;
+  --beas: #2b5c8a;
+  --sutlej: #5b4b8a;
+  --chenab: #8f3f71;
+  --yamuna: #b6a6c4;
 
-  /* fonts */
+  --c-cycle: #7d8fa8;
+  --c-ownership: #665c54;
+  --c-sovereigns: #af3a03;
+  --c-rulers: #9c6b1e;
+  --c-forest: #79740e;
+  --c-roads: #427b58;
+  --c-trade: #b06a80;
+
   --f-body: "Alegreya", Georgia, serif;
   --f-title: "Alegreya", Georgia, serif;
   --f-sans: "Alegreya Sans", "Gill Sans", sans-serif;
@@ -43,7 +51,7 @@ b, strong { font-weight: 700; }
 
 h2 { font-family: var(--f-title); font-weight: 500; font-size: 50px; line-height: 1.12; color: var(--strong); font-variant-numeric: lining-nums; }
 h3 { font-family: var(--f-title); font-weight: 500; font-style: italic; font-size: 27px; line-height: 1.25; color: var(--strong); margin-bottom: 10px; }
-p, li, td, th { font-size: 27px; line-height: 1.42; }
-.lead { font-size: 30px; line-height: 1.4; }
-.small, .small li, .small p { font-size: 24px; line-height: 1.42; }
+p, li, td, th { font-size: 26px; line-height: 1.42; }
+.lead { font-size: 29px; line-height: 1.4; }
+.small, .small li, .small p { font-size: 23px; line-height: 1.42; }
 .muted { color: var(--muted); }

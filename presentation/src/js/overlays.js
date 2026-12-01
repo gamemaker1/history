@@ -2,13 +2,14 @@
 
 /* photos and their credits */
 $$(".slide.photo").forEach(s => { $(".photo-bg", s).style.backgroundImage = `url(${D.photos[s.dataset.photo]})`; });
-$$(".title-photo").forEach(p => { p.style.backgroundImage = `url(${D.photos[p.dataset.photo]})`; });
+$$("img[data-photo]").forEach(img => { img.src = D.photos[img.dataset.photo]; });
 $$("[data-credit]").forEach(c => {
   const m = D.credits[c.dataset.credit];
-  if (m) c.textContent = `Photo by ${m.artist}, ${m.license}, from Wikimedia Commons`;
+  // a short description of the photograph, then its credit
+  if (m) c.textContent = `${m.desc ? m.desc + ". " : ""}Photograph by ${m.artist}, ${m.license}, from Wikimedia Commons.`;
 });
 $("#credit-list").innerHTML = Object.values(D.credits)
-  .map(m => `<div>${m.title.replace(/\.(jpe?g|JPG)$/, "")}, by ${m.artist}. ${m.license}. <span class="muted">${m.page}</span></div>`).join("");
+  .map(m => `<div>${m.title.replace(/\.(jpe?g|JPG)$/, "")}, by ${m.artist}. ${m.license}. <span class="url">${m.page}</span></div>`).join("");
 
 function toast(msg) {
   const t = $("#toast");
@@ -20,13 +21,24 @@ function toast(msg) {
 const toggle = id => $(id).classList.toggle("open");
 
 /* source pages: a click on an underlined source opens its page image */
+// The page image on the left, with the quoted words of the slide marked on it. On the right, the source and
+// the paragraph of each quotation, with the quotation highlighted.
 function openPage(key) {
   const src = D.pages[key];
-  if (!src) { toast("The deck does not contain an image of this page."); return; }
-  const box = $("#lightbox");
+  if (!src) { toast("The project has no scan of this source, so the deck has no image of the page."); return; }
+  const box = $("#lightbox"), h = D.highlights[key] || { paras: [], boxes: [] };
   $("img", box).src = src;
   $(".cap", box).textContent = sourceLabel(key);
+  $(".marks", box).innerHTML = h.boxes.map(([x0, y0, x1, y1]) =>
+    `<i style="left:${x0 * 100}%;top:${y0 * 100}%;width:${(x1 - x0) * 100}%;height:${(y1 - y0) * 100}%"></i>`).join("");
+  $(".paras", box).innerHTML = h.paras.length
+    ? h.paras.map(t => `<p>${t}</p>`).join("") + (h.manual ? "<p class='ocr-note'>We typed this text from the scan. The marked words are the words that the slide uses.</p>"
+       : "<p class='ocr-note'>We read this text from the scan by OCR and corrected the frequent errors. The marked words are the quotation as it is on the slide.</p>")
+    : "<p class='muted'>The slide has no quotation from this page.</p>";
   box.classList.add("open");
+  const first = $(".marks i", box), wrap = $(".pgwrap", box);
+  wrap.scrollTop = 0;
+  if (first) $("img", box).decode?.().then(() => { wrap.scrollTop = Math.max(0, first.offsetTop - wrap.clientHeight / 3); }).catch(() => {});
 }
 document.addEventListener("click", e => {
   const cite = e.target.closest(".cite.page");
@@ -105,3 +117,31 @@ function onKey(e) {
   action();
 }
 document.addEventListener("keydown", onKey);
+
+// The menu of the header: the sections, each with its slides. A click on an item opens that slide.
+function buildSectionMenu() {
+  const menu = $("#secmenu"), groups = new Map();
+  slides.forEach((el, i) => {
+    const name = el.dataset.section.replace(/^\w+\s+/, "");
+    if (!name) return;
+    if (!groups.has(name)) groups.set(name, []);
+    if (!el.classList.contains("divider")) groups.get(name).push([i, el.dataset.title || ""]);
+    else groups.get(name).first = i;
+  });
+  menu.innerHTML = [...groups].map(([name, items]) =>
+    `<div class="grp"><a data-i="${items.first ?? items[0]?.[0] ?? 0}" class="sec-item">${name}</a>` +
+    items.filter(([, t]) => t).map(([i, t]) => `<a data-i="${i}">${t}</a>`).join("") + "</div>").join("");
+}
+function toggleSectionMenu(open) {
+  const menu = $("#secmenu"), on = open ?? !menu.classList.contains("open");
+  if (on) $$("a", menu).forEach(a => a.classList.toggle("here", +a.dataset.i === cur));
+  menu.classList.toggle("open", on);
+}
+document.addEventListener("click", e => {
+  const item = e.target.closest("#secmenu a");
+  if (item) { go(+item.dataset.i); toggleSectionMenu(false); return; }
+  if (e.target.closest("#headline")) { toggleSectionMenu(); return; }
+  if (!e.target.closest("#secmenu")) toggleSectionMenu(false);
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") toggleSectionMenu(false); });
+buildSectionMenu();

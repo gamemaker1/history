@@ -31,15 +31,36 @@ function clear(el) { el.replaceChildren(); }
 function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
 const ease = t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
+// The main point of a chart is in the focus colour, and the context is grey.
+const focusColour = () => css("--focus");
+
 // One colour for each river valley. The map, the river key and the altitude chart use the same colours.
 const riverColours = () => ({
-  Ravi: css("--blue"), Sutlej: css("--orange"), Chenab: css("--plum"), Beas: css("--aqua"), Yamuna: css("--ochre"), "": css("--faint"),
+  Ravi: css("--ravi"), Beas: css("--beas"), Sutlej: css("--sutlej"), Chenab: css("--chenab"), Yamuna: css("--yamuna"), "": css("--faint"),
 });
 
 // "Brahmaur:55" becomes "Brahmaur survey, PDF p. 55".
-const SOURCE_NAMES = { Brahmaur: "Brahmaur survey", Newell: "Newell", Rose: "Rose's Glossary, Vol. 2", 1881: "1881 census", Kupha: "Kupha survey" };
+const SOURCE_NAMES = {
+  Newell: "Newell", Rose: "Rose's Glossary, Vol. 2", "Rose Vol1": "Rose's Glossary, Vol. 1", "Rose Vol3": "Rose's Glossary, Vol. 3",
+  1881: "1881 census", 1931: "1931 census", Mahasu: "Mahasu handbook", Simla: "Simla handbook", Weaving: "weaving survey",
+};
 function sourceLabel(key) {
   const [src, page] = key.split(":");
   const name = SOURCE_NAMES[src] || (/^\d/.test(src) ? src : `${src} survey`);
   return `${name}, PDF p. ${page}`;
 }
+
+// The groups of claims in the graph, in the order of LAYERS in build_deck.py: [key, name, period, colour, first year, last year].
+// Four of them are the conjunctures in section 6.1 of the essay. These are the grazing fee of the Raja,
+// the permits of the Forest Department, the Tibet trade and the roads. The herding cycle is the longue durée. The ownership of the
+// flocks and the two treasuries of 1881 are groups of claims in the graph, but not conjunctures of the essay.
+const CONJ_INFO = [
+  ["cycle", "Herding cycle", "the longue durée", "--c-cycle"],
+  ["standing", "Ownership of the flocks", "1881 to 1961", "--c-ownership"],
+  ["two_sovereigns", "Two treasuries, 1881", "1881", "--c-sovereigns"],
+  ["princely_pastures", "The grazing fee of the Raja", "to 1948", "--c-rulers", 1870, 1948],
+  ["forest_department", "The permits of the Forest Department", "1948 to 1961", "--c-forest", 1948, 1961],
+  ["roads_and_wages", "The roads", "the 1950s to 1961", "--c-roads", 1950, 1961],
+  ["trade_and_credit", "The Tibet trade, and credit", "to the dispute with China", "--c-trade", 1870, 1961],
+];
+const conjColour = k => css(CONJ_INFO[k][3]);
