@@ -7,3 +7,5 @@ __pycache__/
 essay/*.aux
 essay/*.log
 essay/*.out
+sources_ss/
+presentation/.vercel
