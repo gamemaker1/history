@@ -1,0 +1,69 @@
+/* Stage, slides, headline, counter and overlays. The stage is 1600 × 900
+   pixels, and the script scales it and the chrome to the window. */
+#stage, #chrome { position: fixed; left: 50%; top: 50%; width: 1600px; height: 900px; transform-origin: 0 0; }
+#chrome { pointer-events: none; z-index: 10; }
+
+.slide { position: absolute; inset: 0; padding: 96px 64px 0; background: var(--bg); overflow: hidden;
+  opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s linear .3s; }
+.slide.active { opacity: 1; visibility: visible; transition: opacity .3s ease; z-index: 2; }
+.slide > * { position: relative; }
+.slide > h2 { margin-bottom: 30px; max-width: 1470px; }
+aside.notes { display: none !important; }
+
+/* headline: "Section 〉 Subsection" on the left, the short title on the right */
+#headline { position: absolute; left: 40px; right: 40px; top: 0; height: 52px; display: flex; align-items: center;
+  border-bottom: 1px solid var(--line); font-family: var(--f-sc); font-weight: 500; font-size: 20px; letter-spacing: .03em; }
+#headline .sec { color: var(--strong); }
+#headline .sep { color: var(--muted); margin: 0 .5em; font-family: var(--f-body); }
+#headline .sub { color: var(--muted); font-family: var(--f-body); font-size: 19px; letter-spacing: 0; }
+#headline .short { margin-left: auto; color: var(--muted); }
+#counter { position: absolute; right: 40px; bottom: 22px; font-family: var(--f-sans); font-size: 20px; color: var(--muted); font-variant-numeric: lining-nums; }
+body.dark-slide #headline, body.dark-slide #counter { opacity: 0; }
+
+/* layout helpers */
+.row { display: flex; gap: 28px; }
+.col { flex: 1; min-width: 0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+/* footnote line with the sources of a slide */
+.srcs { position: absolute !important; left: 64px; right: 140px; bottom: 20px; padding-top: 8px; border-top: 1px solid var(--line);
+  font-size: 16px; line-height: 1.45; color: var(--muted); }
+.cite.page { cursor: zoom-in; pointer-events: auto; color: var(--blue); text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--blue) 40%, transparent); text-underline-offset: 3px; }
+.cite.page:hover { text-decoration-color: var(--blue); }
+
+/* overlays */
+.overlay { position: fixed; inset: 0; z-index: 50; display: none; }
+.overlay.open { display: block; }
+#lightbox { background: rgba(32, 29, 29, .65); backdrop-filter: blur(3px); }
+#lightbox .inner { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+#lightbox img { max-height: 86vh; max-width: 92vw; border-radius: 4px; background: var(--bg); }
+#lightbox .cap { color: var(--bg); font-size: 16px; }
+#notes { pointer-events: none; }
+#notes .panel { pointer-events: auto; position: absolute; left: 0; right: 0; bottom: 0; max-height: 38vh; overflow: auto;
+  background: var(--paper); border-top: 2px solid var(--line); padding: 18px 30px 24px; font-size: 18px; line-height: 1.5; }
+#notes .panel h4, #overview .thumb .n { font-family: var(--f-sc); font-weight: 500; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+#notes .panel ul { padding-left: 20px; }
+#overview { background: var(--bg); overflow: auto; padding: 30px; }
+#overview .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+#overview .thumb { cursor: pointer; background: var(--paper); border: 1px solid transparent; border-radius: 8px; padding: 12px 14px; min-height: 88px; }
+#overview .thumb:hover, #overview .thumb.cur { border-color: var(--strong); }
+#overview .thumb .t { font-size: 16px; font-weight: 500; margin-top: 4px; }
+#overview .thumb .s { font-family: var(--f-sc); font-size: 12px; color: var(--muted); margin-top: 6px; }
+#help { background: rgba(32, 29, 29, .45); }
+#help .panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--paper); border-radius: 8px; padding: 28px 36px; font-size: 17px; line-height: 1.9; }
+#help kbd { font-family: var(--f-sans); background: var(--paper2); border-radius: 4px; padding: 1px 7px; font-size: 14px; }
+#toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 60; background: var(--strong); color: var(--bg);
+  padding: 8px 16px; border-radius: 99px; font-size: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+#toast.show { opacity: 1; }
+
+/* screenshot mode (?static) and print: no motion */
+.static *, .static *::before, .static *::after { transition: none !important; animation: none !important; }
+@media print {
+  html, body { overflow: visible; height: auto; }
+  #chrome, .overlay { display: none !important; }
+  #stage { position: static; transform: none !important; }
+  .slide { position: relative; opacity: 1 !important; visibility: visible !important; page-break-after: always; width: 1600px; height: 900px; }
+}

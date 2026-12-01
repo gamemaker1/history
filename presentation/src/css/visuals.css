@@ -1,0 +1,55 @@
+/* Charts, the map and the knowledge graph. */
+/* the default colour applies only to text without its own fill attribute, because CSS overrides SVG attributes */
+svg text { font-family: var(--f-sans); font-variant-numeric: lining-nums; }
+svg text:not([fill]) { fill: var(--ink); }
+
+/* study area: map, river key and map key */
+.mapwrap { width: 760px; height: 640px; flex: none; border-radius: 8px; overflow: hidden; background: var(--paper); }
+.rivers { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.rivers div { display: grid; grid-template-columns: 44px 96px 1fr; align-items: center; font-size: 22px; }
+.rivers span { font-family: var(--f-sans); font-weight: 500; color: var(--strong); }
+.rivers i { width: 34px; border-top: 6px solid; border-radius: 3px; }
+.maplegend { display: flex; flex-wrap: wrap; gap: 8px 26px; margin-top: 18px; font-family: var(--f-sans); font-size: 19px; color: var(--offfg); }
+.maplegend span { display: inline-flex; align-items: center; gap: 9px; }
+.maplegend .ln { width: 38px; border-top: 4px solid var(--strong); }
+.maplegend .ln.dash { border-top-style: dashed; }
+.maplegend .ln.dot { border-top-style: dotted; }
+.maplegend .sq { width: 13px; height: 13px; background: var(--offfg); }
+.maplegend .tri { width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-bottom: 14px solid var(--offfg); }
+
+/* knowledge graph: a large canvas and a narrow key */
+#s-graph > h2 { margin-bottom: 18px; }
+#g3-wrap { position: relative; width: 1090px; height: 690px; flex: none; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--bg); }
+#g3 { display: block; width: 100%; height: 100%; cursor: grab; pointer-events: auto; }
+#g3:active { cursor: grabbing; }
+#g3-tip { position: absolute !important; pointer-events: none; padding: 4px 9px; border-radius: 4px; background: var(--strong); color: var(--bg);
+  font-family: var(--f-sans); font-size: 16px; white-space: nowrap; opacity: 0; transition: opacity .15s; }
+.g3-side { width: 360px; display: flex; flex-direction: column; gap: 22px; }
+.g3-side h4 { font-family: var(--f-sc); font-weight: 500; font-size: 20px; letter-spacing: .03em; color: var(--strong); margin-bottom: 8px; }
+.btns { display: flex; flex-wrap: wrap; gap: 7px; }
+.btn { pointer-events: auto; cursor: pointer; padding: 5px 13px; border: 1.5px solid var(--line); border-radius: 99px; background: var(--bg); color: var(--ink);
+  font-family: var(--f-sans); font-weight: 500; font-size: 17px; }
+.btn.on { background: var(--strong); border-color: var(--strong); color: var(--bg); }
+.legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-family: var(--f-sans); font-size: 18px; color: var(--offfg); }
+.legend i { display: inline-block; width: 13px; height: 13px; border-radius: 50%; margin-right: 7px; vertical-align: -1px; }
+#g3-info { pointer-events: auto; overflow: auto; max-height: 330px; padding: 12px 16px; border-radius: 8px; background: var(--paper); font-size: 17px; line-height: 1.38; }
+#g3-info h4 { font-family: var(--f-title); font-weight: 500; font-size: 22px; color: var(--strong); }
+#g3-info .cl { border-top: 1px solid var(--line); padding: 7px 0; }
+#g3-info .cl i { color: var(--muted); }
+#g3-info .qt { color: var(--offfg); font-style: italic; font-size: 15.5px; margin: 2px 0; }
+#g3-info .cite { font-size: 14.5px; }
+
+/* recipients of payments: small multiples of bars */
+.sm { background: var(--paper); border-radius: 8px; padding: 16px 18px; }
+.sm h4 { font-family: var(--f-title); font-weight: 500; font-style: italic; font-size: 22px; color: var(--strong); }
+.sm .sub { font-size: 16px; color: var(--muted); margin-bottom: 10px; }
+.sm .bar { margin: 7px 0; }
+.sm .bar .l { display: flex; justify-content: space-between; font-family: var(--f-sans); font-size: 17px; }
+.sm .bar .b { height: 10px; margin-top: 3px; border-radius: 3px; background: var(--red); }
+
+/* political events: cards on a time line */
+.event { position: absolute; left: 0; right: 0; padding: 12px 16px; background: var(--paper); border-radius: 8px; }
+.event .yr { font-family: var(--f-sc); font-weight: 500; font-size: 21px; color: var(--muted); }
+.event .ti { font-family: var(--f-title); font-weight: 500; font-size: 20px; line-height: 1.25; color: var(--strong); margin: 4px 0 6px; }
+.event .q { font-size: 16px; line-height: 1.38; }
+.event .cite { display: block; margin-top: 6px; font-size: 13.5px; }

@@ -1,0 +1,748 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme[accent=gray]{Gondolin}
+
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc}
+
+\newcommand{\vh}{\mathbf{h}}
+\newcommand{\vv}{\mathbf{v}}
+\newcommand{\veps}{\boldsymbol{\epsilon}}
+\newcommand{\vsig}{\boldsymbol{\sigma}}
+
+\definecolor{base}{HTML}{2A78D6}
+\definecolor{wfour}{HTML}{D65D0E}
+\definecolor{noisy}{HTML}{D8C7A1}
+\definecolor{clean}{HTML}{504945}
+
+\title{Transforming the Generative Latent Prior}
+\subtitle{CL3.412 Mechanistic Interpretability of Language Models}
+\author{Raghav Doshi \and Vedant Kulkarni}
+\institute{Team GemmaTaDi}
+\event{Course Project Presentation}
+\date{\today}
+
+\begin{document}
+
+\titleframe
+
+\section{The GLP}
+
+\begin{frame}[standout]
+  Since we've already covered GLP's motivation and some methodology already, we'll skip right to the useful bits :)
+\end{frame}
+
+\subsection{Diffusion in the GLP}
+
+\begin{frame}{Learning the Manifold}{Brought to you by\ldots diffusion?}
+  \begin{itemize}
+    \item Since activation vectors are continuous vectors, they are already well-suited to the diffusion framework
+    \bigskip
+    \item The process consists of two parts:
+    \medskip
+    \begin{itemize}
+      \item \textbf{The forward process} produces training data by adding Gaussian noise to real samples
+      \medskip
+      \item \textbf{The reverse process} generates data samples from pure noise at inference time.
+    \end{itemize}
+
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Learning the Manifold}{Just some math}
+  \begin{itemize}
+    \item They use the flow matching objective for training, whose forward pass produces $z_t$ as a linear interpolation between the data point $z_0$ and the noise $\epsilon$:
+    \[
+      z_t = (1 - t)z_0 + t\epsilon
+    \]
+
+    \item The reverse process iteratively samples new data $z_0$, starting from $z_1 \sim \mathcal{N}(0, I)$ with  $t' \le t$:
+    \[
+      z_{t'} = z_t + \hat{u} \cdot (t' - t)
+    \]
+
+    \item This motivates learning to approximate the \textit{target velocity} of the data point using a neural network denoiser
+
+    \item For this the original paper uses a stack of feedforward MLPs (SwiGLU with residual connections) trained on one billion activations from the FineWeb dataset
+
+  \end{itemize}
+
+\end{frame}
+
+\subsection{Limitations of the GLP}
+\begin{frame}{Limitations}{Foreshadowing}
+  \begin{itemize}  
+    \item For simplicity, they model single-token rather than multi-token activations (similar to SAEs)
+  
+    \item They also leave open the question of whether context-conditioning would help predict better activations
+    
+    \item Unfortunately for the GLP, neighbouring activations seem to be strongly dependent 
+    
+    \item To motivate this, we observe that the mean cosine similarity of adjacent layer-7 activations of Llama-3.2-1B is $0.56$, while activations generated independently by a GLP reach $0.22$.
+
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[standout]
+  This is where we come in!
+\end{frame}
+
+\section{Transforming the GLP}
+
+\subsection{Scope}
+\begin{frame}{Scope of the Project}
+  We define our scope in terms of three Research Questions (RQs)
+  \begin{block}{RQ1}
+      Does modelling a window of $k$ consecutive activations \emph{jointly} model activations better?
+  \end{block}
+  \begin{block}{RQ2}
+      Does conditioning on \emph{clean preceding} activations help denoise the current one better?
+  \end{block}
+  \begin{block}{RQ3}
+      Does the resulting prior help reconstruction, steering and probing, and at what cost?
+  \end{block}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\subsection{Method}
+
+\begin{frame}{Transforming the GLP}{Yet another Transformer}
+\begin{itemize}
+  \item Much as the name suggests, we ``transform'' the GLP: its MLP denoiser becomes a causal diffusion transformer over windows of consecutive activations
+  \item Notation: $\vh$ is a clean activation (the $z_0$ above) and $\sigma \in [0, 1]$ the noise level (the $t$ above); $\sigma = 0$ is clean.
+  \item The GLP denoises one activation at one noise level:
+  \[
+    f_\theta(\tilde{\vh}, \sigma) \approx \vv = \veps - \vh, \qquad \vh, \veps, \tilde{\vh} \in \mathbb{R}^{d}, \quad d = 2048.
+  \]
+  \item Ours denoises a window of $k$ consecutive activations, with individual noise levels:
+  \[
+    f_\theta(\tilde{\mathbf{H}}, \vsig) \in \mathbb{R}^{k \times d}, \qquad \tilde{\mathbf{H}} = (\tilde{\vh}_1, \dots, \tilde{\vh}_k), \quad \vsig = (\sigma_1, \dots, \sigma_k) \in [0, 1]^{k}.
+  \]
+  \item Causal self-attention lets position $i$ read positions $j \le i$. Per-position noise levels let one network learn both joint generation ($\sigma_1 = \dots = \sigma_k$) and denoising given clean context ($\sigma_j = 0$ for $j < k$).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Transforming the GLP}
+  \begin{columns}[T]
+    \begin{column}{0.40\textwidth}
+      \bigskip
+      \centering
+      \begin{tikzpicture}[
+          box/.style={draw=gondolin-inner, fill=gondolin-card, rounded corners=2pt, minimum width=3.9cm,
+                      minimum height=0.62cm, font=\small, align=center},
+          arr/.style={-{Stealth[length=4pt]}, gondolin-offfg}]
+        \def\gap{0.35cm}\def\pad{4pt}
+        \node[box] (in) {window $\tilde{\vh}_1, \dots, \tilde{\vh}_k$\\[-1pt]
+          \footnotesize noise levels $\sigma_1, \dots, \sigma_k$};
+        \node[box, below=\gap of in] (proj) {input projection};
+        \node[box, below=\gap+\pad of proj, fill=gondolin-parchment] (att) {causal self-attention (RoPE)\\[-1pt]
+          \footnotesize input $+\,$embedding of $\sigma_i$};
+        \node[box, below=\gap of att] (mlp) {SwiGLU MLP\\[-1pt]
+          \footnotesize gate $\times$ embedding of $\sigma_i$};
+        \node[draw=gondolin-muted, dashed, rounded corners=3pt, fit=(att)(mlp), inner sep=\pad,
+              label={[font=\footnotesize, text=gondolin-muted]right:$\times 3$}] (blk) {};
+        \node[box, below=\gap+\pad of mlp] (out) {velocities $\hat{\vv}_1, \dots, \hat{\vv}_k$};
+        \draw[arr] (in) -- (proj);
+        \draw[arr] (proj) -- (blk.north);
+        \draw[arr] (att) -- (mlp);
+        \draw[arr] (blk.south) -- (out);
+      \end{tikzpicture} 
+    \end{column}
+    \begin{column}{0.55\textwidth}
+      \small
+      \setlength{\abovedisplayskip}{3pt}\setlength{\belowdisplayskip}{3pt}
+      Position $i$ embeds its own noise level as the GLP does: $\mathbf{e}_i = \mathrm{MLP}\bigl(\mathrm{sinusoid}(1000\,\sigma_i)\bigr)$.
+      Each block updates the hidden state $\mathbf{x}_i$ of every position $i$:
+      \[
+        \begin{aligned}
+          \mathbf{x}_i &\leftarrow \mathbf{x}_i + \mathbf{W}_O\, \mathrm{Attn}_{j \le i}\bigl(\mathrm{LN}(\mathbf{x}_j) + \mathbf{W}_e \mathbf{e}_j\bigr), \\
+          \mathbf{x}_i &\leftarrow \mathbf{x}_i + \mathrm{SwiGLU}_{\text{GLP}}(\mathbf{x}_i; \mathbf{e}_i).
+        \end{aligned}
+      \]
+      \begin{itemize}
+        \item Keys and values carry $\mathbf{W}_e \mathbf{e}_j$, so attention tells clean context from noised positions. 16 heads of size 128, RoPE.
+        \item The output projection $\mathbf{W}_O$ starts at zero, so the untrained model computes exactly the GLP.
+        \item Width 2048, 3 blocks, $1.8 \times 10^{8}$ parameters; $k \in \{4, 8, 16\}$.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Training}
+  \small
+  \setlength{\abovedisplayskip}{3pt}\setlength{\belowdisplayskip}{3pt}
+  Diffusion forcing \citep{chen2024diffusionforcing}. For a window $\mathbf{H} \in \mathbb{R}^{k \times d}$ of standardised activations, draw per-position noise levels $\vsig$ from the mixture below, set $\tilde{\vh}_i = (1 - \sigma_i)\vh_i + \sigma_i \veps_i$ with $\veps_i \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$, and regress the velocity $\vv_i = \veps_i - \vh_i$ on the noised positions $\mathcal{M} = \{ i : \sigma_i > 0 \}$:
+  \[
+    \mathcal{L}(\theta) = \mathbb{E}\Bigl[ \tfrac{1}{\lvert \mathcal{M} \rvert} \textstyle\sum_{i \in \mathcal{M}} \tfrac{1}{d} \bigl\lVert f_\theta(\tilde{\mathbf{H}}, \vsig)_i - \vv_i \bigr\rVert_2^2 \Bigr].
+  \]
+  Clean positions are inputs but never targets; for $k = 1$ this is the GLP loss.
+  \begin{center}
+    \footnotesize
+    \begin{tabular}{@{}lllr@{}}
+      \toprule
+      Schedule & Noise levels & Trains & Share \\
+      \midrule
+      shared & one $\sigma$ for all $k$ positions & joint generation (RQ1) & 0.4 \\
+      clean prefix & first $c$ positions clean, one $\sigma$ after & denoising with context (RQ2) & 0.4 \\
+      independent & one $\sigma_i$ per position & arbitrary mixed levels & 0.2 \\
+      \midrule
+      isolated (W16-iso) & each position alone, $k = 1$ & denoising without context & 0.25 \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+  \vspace{-0.5em}
+  \footnotesize Every $\sigma$ is uniform on the GLP's grid $\{0.001, 0.002, \dots, 1\}$ and $c$ uniform on $\{0, \dots, k-1\}$; the last position is always noised. W16-iso uses shares $0.3$, $0.3$, $0.15$, $0.25$.
+\end{frame}
+
+\begin{frame}{Two inference modes, same weights}
+  \begin{columns}[T]
+    
+    \begin{column}{0.48\textwidth}
+      
+      \textbf{Joint} (RQ1): \\ $p(\vh_1, \dots, \vh_k)$
+      \medskip
+
+      \begin{tikzpicture}[c/.style={draw=gondolin-inner, minimum size=0.55cm, fill=noisy}]
+        \foreach \i in {1,...,6} \node[c] at (\i*0.65, 0) {};
+        % \node[font=\footnotesize, text=gondolin-offfg, align=center] at (2.27, -0.75)
+        %   {all positions noised at one $\sigma$,\\integrated to $\sigma = 0$ together};
+      \end{tikzpicture}
+      \raggedright
+        
+      Position $i$ attends to predecessors that are \emph{still partly noise}.
+    \end{column}
+
+    \begin{column}{0.48\textwidth}
+
+      \textbf{Conditional} (RQ2): \\$p(\vh_t \mid \vh_{t-k+1}, \dots, \vh_{t-1})$
+      \medskip
+
+      \begin{tikzpicture}[c/.style={draw=gondolin-inner, minimum size=0.55cm}]
+        \foreach \i in {1,...,5} \node[c, fill=clean] at (\i*0.65, 0) {};
+        \node[c, fill=noisy] at (6*0.65, 0) {};
+        % \node[font=\footnotesize, text=gondolin-offfg, align=center] at (2.27, -0.75)
+        %   {predecessors clean ($\sigma = 0$) and held fixed;\\only the target is integrated};
+      \end{tikzpicture}
+      \raggedright
+        
+      Position $t$ attends to \emph{exact} predecessors.
+        Reconstructing a sequence costs about $k\times$ a GLP.
+      
+    \end{column}
+  \end{columns}
+  \medskip
+  \small
+  Sampling uses Euler steps on a grid $1 = s_0 > s_1 > \dots > s_N = 0$. Each noised position moves by
+  \[
+    \tilde{\vh}_i \leftarrow \tilde{\vh}_i + (s_{n+1} - s_n)\, f_\theta\bigl(\tilde{\mathbf{H}}, \vsig^{(n)}\bigr)_i ,
+  \]
+  with $\vsig^{(n)} = (s_n, \dots, s_n)$ in joint mode and $\vsig^{(n)} = (0, \dots, 0, s_n)$ in conditional mode, where the clean positions stay fixed. To apply the prior (E2, E3) we noise to $s_{10} \approx 0.47$ and run the last 10 of $N = 20$ steps, as the GLP does. A per-token GLP is the case $k = 1$.
+\end{frame}
+
+\section{Results}
+
+\begin{frame}{Models and Training}
+  \centering\footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}lccl@{}}
+    \toprule
+    Model & Attention & Parameters & Training noise schedule \\
+    \midrule
+    small GLP & no & 118M & one noise level per token, as in the paper \\
+    GLP & no & 185M & one noise level per token \\
+    window-4, -8, -16 & yes & 180M & 40\% shared, 40\% clean prefix, 20\% independent \\
+    window-16 + isolated & yes & 180M & 30\% / 30\% / 15\% as above, plus 25\% isolated \\
+    no-attention control & no & 118M & as window-16 \\
+    \bottomrule
+  \end{tabular}
+  \medskip
+
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Setting & Value \\
+    \midrule
+    Activations & Llama-3.2-1B, residual stream after layer 7 \\
+    Data & 50M FineWeb tokens per model \citep{penedo2024fineweb}, held-out shard for evaluation \\
+    Training seeds & 3 (small GLP and no-attention control: 1) \\
+    \bottomrule
+  \end{tabular}
+  \medskip
+
+  \raggedright\small GLP is our main baseline, since no whole number of blocks matches window-16 more closely.
+  \note{
+    All models have width 2048 and MLP width 4096, half the width of the released GLP, so that they fit on an 11 GB GPU.
+    We train with AdamW, batches of 4096 tokens, warm-up over 1\% of steps, cosine decay and learning rate $2 \times 10^{-4}$, for 12,207 steps.
+    The GLP paper trains on 1B activations with learning rate $5 \times 10^{-5}$, which is too low for 50M tokens.
+    GLP and the window models have 3 training seeds each, trained on an A100 40 GB in about 35 minutes per run.
+    The small GLP and the no-attention control have one seed each, trained on an RTX 2080 Ti.
+    With attention removed, our denoiser gives the same outputs as the released GLP denoiser.
+    An MLP block has 33.6M parameters and an attention sublayer has 21.0M. GLP has two more MLP blocks than window-16 (67.1M) and no attention (window-16 has 3 attention sublayers, 62.9M), so GLP is 4.2M (2.3\%) larger. A 4-block GLP would have 151M parameters.
+    Isolated windows train each of their 16 positions alone, as a window of length 1.
+  }
+\end{frame}
+
+\begin{frame}{Data Pipeline}
+  \centering
+  \begin{tikzpicture}[
+      box/.style={draw=gondolin-inner, fill=gondolin-card, rounded corners=2pt, minimum height=1.05cm,
+                  text width=2.2cm, font=\scriptsize, align=center},
+      arr/.style={-{Stealth[length=4pt]}, gondolin-offfg}]
+    \node[box] (doc) {FineWeb document at 2048 tokens};
+    \node[box, right=0.35cm of doc] (llm) {Llama-3.2-1B up to layer 7};
+    \node[box, right=0.35cm of llm] (win) {Windows of $k$ from a random offset};
+    \node[box, right=0.35cm of win] (pool) {Pool of 8192 windows, shuffled across documents};
+    \node[box, right=0.35cm of pool] (batch) {Batch of 4096 tokens, standardised};
+    \draw[arr] (doc) -- (llm);
+    \draw[arr] (llm) -- (win);
+    \draw[arr] (win) -- (pool);
+    \draw[arr] (pool) -- (batch);
+  \end{tikzpicture}
+  \bigskip
+
+  \footnotesize
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    & Training & Evaluation \\
+    \midrule
+    FineWeb shard & sample-10BT, shard 0 & sample-10BT, shard 14 \\
+    Windows & non-overlapping, every token used once & 2048 windows of 16, one per document \\
+    Amount & 50M tokens per model & 32,768 tokens \\
+    \bottomrule
+  \end{tabular}
+  \bigskip
+
+  \raggedright\small
+  \begin{itemize}
+    \item As in the GLP paper, we extract activations on the fly, and we standardise them with the released GLP statistics.
+    \item Our fp16 activations match the released bf16 GLP activations (cosine at least 0.9987).
+  \end{itemize}
+  \note{
+    We tokenise 16 documents per forward pass of the truncated Llama, so no activations are stored on disk.
+    Documents shorter than 17 tokens are skipped. Batches are drawn from the pool without replacement and the pool is refilled when half empty.
+    The GLP paper uses a producer and consumer with a fixed buffer and vLLM caching. We use a plain forward hook, which is slower but fits 50M tokens.
+  }
+\end{frame}
+
+\begin{frame}{Evaluations}
+  \centering\scriptsize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.42\linewidth}>{\raggedright\arraybackslash}p{0.33\linewidth}@{}}
+    \toprule
+    Experiment & What we measure & Setting \\
+    \midrule
+    Denoising & diffusion loss on held-out windows, for a whole noised window or for the last position with $c$ clean predecessors & $t$ from 0.1 to 0.9, $c$ from 0 to 15 \\
+    Generation & Representation Fréchet Distance (FD) of generated activations, for single tokens and for pairs of neighbouring tokens & 20,000 windows, 100 Euler steps \\
+    Reconstruction & Delta LM Loss when Llama's activations are replaced by reconstructions & $t_\text{start} = 0.5$, 20 steps, 2048 OpenWebText documents \\
+    Steering & concept score P(positive) and fluency (NLL) of steered text & sentiment control, $r$ from 0 to 2, 100 prefixes \\
+    Probing & 1-D probe AUC on meta-neurons & 20 SAE-Probes tasks \citep{kantamneni2025saeprobes}, $t = 0.1$ \\
+    \bottomrule
+  \end{tabular}
+  \bigskip
+
+  \raggedright\small
+  Settings follow the GLP paper. Window models run with no context, jointly, or with context.
+  \note{
+    In the denoising experiment we use 2048 held-out windows of 16 positions, noise levels $t \in \{0.1, 0.3, 0.5, 0.7, 0.9\}$, and $c \in \{0, 1, 3, 7, 15\}$.
+    In the generation experiment we generate 20,000 windows with 100 Euler steps and compare them with 20,000 held-out windows.
+    In the reconstruction experiment we replace every layer-7 activation except BOS, with $t_\text{start} = 0.5$ and 20 steps, on 2048 OpenWebText documents of 128 tokens, as in the GLP paper.
+    In the steering experiment we use a DiffMean direction from SST-5, 100 neutral OpenWebText prefixes, relative coefficients $r$ from 0 to 2, 20 greedy tokens, $t_\text{start} = 0.5$ and 20 steps.
+    In the probing experiment we noise to $t = 0.1$, keep the top 512 candidates by class-mean difference, and fit L2 logistic regressions with 5-fold cross-validation.
+  }
+\end{frame}
+
+\begin{frame}{Denoising Experiment}{Clean Context}
+  \centering
+  \includegraphics[width=0.83\textwidth]{figures/context_curves.pdf}
+  \begin{itemize}\small
+    \item With 15 clean predecessors, window-16 has a 7.5\% lower diffusion loss than GLP at $t = 0.5$, and a 34\% lower loss at $t = 0.9$.
+    \item At $t = 0.1$, most of the signal is still in the noised activation itself, and GLP is 1.5\% better.
+    \item We get most of the improvement from one clean predecessor, and almost none after 8.
+  \end{itemize}
+  \note{
+    The seed-paired differences against GLP are $-0.076 \pm 0.003$ at $t = 0.5$, $-0.408 \pm 0.006$ at $t = 0.9$, and $+0.019 \pm 0.003$ at $t = 0.1$.
+    For window-16 at $t = 0.5$, the loss is 1.154 with no context, 0.979 with one clean predecessor, and 0.939 with 15.
+    The nearest predecessor is the most similar activation (cosine similarity 0.56), which is why the first one helps the most.
+    Bands are 95\% $t$-intervals over 3 training seeds.
+  }
+\end{frame}
+
+\begin{frame}{Denoising Experiment}{No Context}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}
+      \centering\scriptsize
+      \begin{tabular}{@{}lccc@{}}
+        \toprule
+        & positions trained & \multicolumn{2}{c}{diffusion loss at $t = 0.5$} \\
+        Model & without context & no context & full context \\
+        \midrule
+        small GLP (1 seed) & 100\% & 1.068 & 1.068 \\
+        GLP & 100\% & 1.015 & 1.015 \\
+        window-4 & 20.6\% & 1.101 & 0.962 \\
+        window-8 & 9.8\% & 1.121 & 0.946 \\
+        window-16 & 4.8\% & 1.154 & 0.939 \\
+        window-16 + isolated & 32.5\% & 1.092 & 0.961 \\
+        \bottomrule
+      \end{tabular}
+      \par\smallskip\scriptsize\raggedright Full context means that every earlier position in the window is clean (3, 7 and 15 positions for window-4, -8 and -16). The GLPs see no context, so both columns are equal. Losses are means over 3 seeds.
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}\small
+        \item Without context, every window model is worse than GLP at single tokens.
+        \item The longer the window, the worse this gets, because only the first position of each training window has no context.
+        \item With isolated windows, 32.5\% of training positions have no context, and the gap to the small GLP shrinks.
+        \item The no-attention control matches the small GLP, so the noise schedule alone is not the cause.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \note{
+    Every interval in the table is at most $\pm 0.005$.
+    The first column is the share of noised (loss-bearing) training positions that have no earlier position in their window. Clean-prefix windows noise 8.5 positions on average, and the other schedules noise all 16.
+    Isolated training costs 0.023 with full context.
+    The gap of window-16 to the small GLP is 0.086, and isolated training brings it down to 0.024.
+    When we noise a whole window jointly, window-16 is 1.4\% better than GLP at $t = 0.5$ (1.001 against 1.015) and 2.4\% better at $t = 0.9$, and worse at $t = 0.1$.
+    The no-attention control and the small GLP differ by at most 0.006 at every noise level (one seed each).
+  }
+\end{frame}
+
+\begin{frame}{Generation Experiment}
+  \centering
+  \includegraphics[width=0.68\textwidth]{figures/e1_dependence.pdf}\\[-2pt]
+  {\scriptsize The left plot shows the two-token FD and the right plot the single-token FD, on different scales.}
+  \begin{itemize}\small
+    \item Jointly generated neighbours are related like real ones, unlike any per-token model.
+    \item The two-token FD of window-16 is below the best value possible with independent positions.
+    \item Its single-token FD is worse than GLP's, and it gets worse along the window.
+    \item Given 15 real predecessors, the generated last position is much closer to real activations.
+  \end{itemize}
+  \note{
+    The two-token FD is $3.70 \pm 0.36$ for window-16 and $5.45 \pm 0.11$ for GLP. The floor of 4.49 is the held-out pair distribution with its cross-covariance set to zero.
+    The mean cosine similarity of neighbours is 0.39 for window-16, 0.22 for GLP, and 0.56 for held-out activations.
+    The single-token FD of window-16 rises from 1.51 at position 0 to 2.10 at position 15. With real context, the FD of the last position is 0.74, against 1.14 for GLP.
+  }
+\end{frame}
+
+\begin{frame}{Reconstruction Experiment}
+  \begin{columns}[c]
+    \begin{column}{0.54\textwidth}
+      \includegraphics[width=\textwidth]{figures/e2_delta_lm.pdf}
+      {\scriptsize Seed means with 95\% intervals. The dashed line is the GLP mean.}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{itemize}\small
+        \item As in the GLP paper, the noise is an information bottleneck, and the prior fills in what is missing.
+        \item Window models with context tie GLP.
+        \item Without context, the window models are worse than GLP, and longer windows are worse.
+        \item So lower diffusion loss with context does not lower the Delta LM Loss.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \note{
+    The base loss of Llama-3.2-1B on the 2048 documents is 2.775.
+    The seed-paired differences against GLP (0.204) are $+0.0003 \pm 0.0033$ for window-16 with clean context, $-0.0023 \pm 0.0104$ for window-4 with clean context, $+0.0071 \pm 0.0026$ for window-16 joint, and $+0.0170 \pm 0.0011$ for window-16 with no context.
+    With clean context, window-16 has a 7.5\% lower diffusion loss than GLP at the same noise level.
+  }
+\end{frame}
+
+\begin{frame}{Steering Experiment}
+  \begin{columns}[c]
+    \begin{column}{0.56\textwidth}
+      \includegraphics[width=\textwidth]{figures/e3_steering.pdf}
+      {\scriptsize One point per coefficient $r$, averaged over prefixes and 3 seeds.}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}\small
+        \item With any prior, steered text is more positive and fluent than raw steering.
+        \item At the same steering coefficient, the window models give more fluent but slightly less positive text.
+        \item If we compare at the same concept score instead, the window models and GLP are equally fluent.
+        \item In the plot, the curves of GLP and all window models overlap.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \note{
+    At $r = 1.6$, raw steering reaches 0.73 positive with NLL 3.12, GLP 0.84 with 3.02, and the window models 0.82 to 0.84 with 2.66 to 2.80.
+    At $r = 1.6$ the window models have an NLL 0.22 to 0.36 below GLP in every seed, at a concept score 0.01 to 0.03 lower.
+    At equal concept scores from 0.6 to 0.8, the NLL differences from GLP are between $-0.12$ and $+0.01$, and no interval excludes zero.
+    The concept score is P(positive) from the SetFit SST-5 classifier. Fluency is the NLL under Llama-3.2-1B.
+  }
+\end{frame}
+
+\begin{frame}{Probing Experiment}
+  \begin{columns}[c]
+    \begin{column}{0.5\textwidth}
+      \centering\footnotesize
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        Mean AUC, 20 tasks & no context & clean context \\
+        \midrule
+        raw activations & 0.734 & -- \\
+        GLP & 0.784 & -- \\
+        window-4 & 0.782 & 0.782 \\
+        window-16 & 0.780 & 0.781 \\
+        window-16 + isolated & 0.789 & 0.787 \\
+        \bottomrule
+      \end{tabular}
+      \par\smallskip\scriptsize Means over 3 seeds.
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}\small
+        \item As in the GLP paper, probes on meta-neurons score higher than probes on raw activations, for every prior.
+        \item The window models match GLP.
+        \item Context changes the AUC by at most 0.002, since we noise only to $t = 0.1$.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \note{
+    Meta-neurons score 0.046 to 0.055 AUC above raw activations, in every seed.
+    Every window model is within 0.005 of GLP. The intervals over seeds are $\pm 0.008$ to $\pm 0.025$.
+    At $t = 0.1$, context also barely changes the diffusion loss.
+  }
+\end{frame}
+
+\section{Discussion}
+
+\begin{frame}{(RQ1) Joint Modelling}
+  \centering\small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Experiment & window-16, joint & GLP \\
+    \midrule
+    diffusion loss, $t = 0.5$ & 1.001 (1.4\% lower) & 1.015 \\
+    diffusion loss, $t = 0.9$ & 1.176 (2.4\% lower) & 1.206 \\
+    diffusion loss, $t = 0.1$ & 1.219 (1.7\% higher) & 1.199 \\
+    two-token FD & 3.70 (floor 4.49) & 5.45 \\
+    single-token FD & 1.33, rising along the window & 0.72 \\
+    Delta LM Loss & 0.211 & 0.204 \\
+    \bottomrule
+  \end{tabular}
+  \bigskip
+
+  \raggedright
+  \begin{itemize}
+    \item Joint modelling captures the structure across positions, which the GLP paper lists as a limitation of single-token GLPs.
+    \item But single generated activations are less realistic, and joint reconstruction is worse.
+  \end{itemize}
+  \note{
+    The evidence comes from the denoising experiment in joint mode and from the generation experiment.
+    Later positions are denoised against earlier positions that are still partly noise, so the errors compound along the window.
+  }
+\end{frame}
+
+\begin{frame}{(RQ2) Conditioning on Clean Context}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \centering\small
+      \begin{tabular}{@{}lc@{}}
+        \toprule
+        Noise level & window-16 with 15 clean \\
+        & predecessors vs GLP \\
+        \midrule
+        $t = 0.1$ & 1.5\% higher loss \\
+        $t = 0.5$ & 7.5\% lower loss \\
+        $t = 0.9$ & 34\% lower loss \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \centering\small
+      \begin{tabular}{@{}lc@{}}
+        \toprule
+        Clean predecessors & diffusion loss, \\
+        & window-16, $t = 0.5$ \\
+        \midrule
+        0 & 1.154 \\
+        1 & 0.979 \\
+        3 & 0.953 \\
+        7 & 0.943 \\
+        15 & 0.939 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \bigskip
+
+  \begin{itemize}
+    \item Yes, clean preceding activations make denoising easier, and more so at higher noise.
+    \item Most information is in the nearest predecessor, and about 8 predecessors suffice.
+    \item Without context, window-16 has a higher diffusion loss than GLP (1.154 against 1.015).
+  \end{itemize}
+  \note{
+    The GLP paper notes that GLP is unconditional, and suggests conditioning on the clean activation to reduce information loss for steering.
+    Real neighbouring activations have cosine similarity 0.56, so the previous activation predicts much of the current one.
+    Isolated training brings the no-context loss close to that of the small GLP, at a cost of 0.023 with full context.
+  }
+\end{frame}
+
+\begin{frame}{(RQ3) Reconstruction, Steering, and Probing}
+  \centering\small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Task & Noise level & Window models with clean context vs GLP \\
+    \midrule
+    reconstruction & $t_\text{start} = 0.5$ & tie (window-16: $+0.0003 \pm 0.0033$ Delta LM Loss) \\
+    steering & $t_\text{start} = 0.5$ & same concept and fluency curve \\
+    probing & $t = 0.1$ & tie (within 0.005 AUC) \\
+    inference cost & & about $k$ times a GLP \\
+    \bottomrule
+  \end{tabular}
+  \bigskip
+
+  \raggedright
+  \begin{itemize}
+    \item In the GLP paper, lower diffusion loss from more compute leads to better steering and probing.
+    \item For us, lower diffusion loss from clean context does not lead to better downstream results.
+    \item At the noise levels of these tasks, the improvement from context is 7.5\% or less.
+  \end{itemize}
+  \note{
+    For steering, heavier noise would raise the improvement from context, but less of the steered activation would survive.
+    In the words of the GLP paper, more noise gives the prior more freedom to correct artifacts, while less noise preserves more of the original signal.
+    Training costs about the same for every window length, since attention over 16 positions is cheap next to the MLPs.
+  }
+\end{frame}
+
+\section{Future Work}
+
+\begin{frame}[standout]
+  Thank you
+\end{frame}
+
+\begin{frame}[plain, bg=figures/image.png]
+\end{frame}
+
+\appendix
+
+\begin{frame}{Limitations}
+  \centering\footnotesize
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    & Our setup & GLP paper \\
+    \midrule
+    Training tokens & 50M & 1B \\
+    Width & 2048 & 4096 \\
+    Models and layers & Llama1B, layer 7 & Llama1B, layer 7, and Llama8B, layer 15 \\
+    Steering scores & classifier and NLL & LLM judge \\
+    Probing tasks & 20 & 113 \\
+    \bottomrule
+  \end{tabular}
+  \medskip
+
+  \raggedright
+  \begin{itemize}\footnotesize
+    \item We have 3 training seeds for most models, so we cannot resolve downstream differences below about 0.01 in Delta LM Loss or AUC.
+    \item Window-8 has only 1 or 2 seeds in the downstream experiments, and none of our models is converged.
+    \item We test downstream tasks only at the GLP paper's noise levels, and did not tune the schedule mix.
+  \end{itemize}
+  \note{
+    GLP (5 blocks) diverged in fp16 at learning rate $5 \times 10^{-4}$, so we train every model at $2 \times 10^{-4}$. We do not know the cause of the divergence.
+    The single-seed runs used an RTX 2080 Ti. A rerun of window-16 on the A100 matched the 2080 Ti run to about 0.001 in every metric.
+  }
+\end{frame}
+
+\begin{frame}{Held-Out FineWeb Windows}
+  We use windows like these in the denoising and generation experiments. The bold tokens are the 16 positions of the window, and the text before them is context.
+  \bigskip
+
+  \small
+  \begin{itemize}
+    \setlength{\itemsep}{10pt}
+    \item \ldots\ A giant bomb shelter which was to have served as the operational headquarters of the Czechoslovak communist leadership in \textbf{the event of a Third World War has become a public attraction. And, a}
+    \item \ldots\ This Legal 500 accredited firm \textbf{prides their success on providing pragmatic and quality legal advice to their wide range of}
+    \item \ldots\ too many are hypersensitive about jokes to the point where they'd create massive campaigns \textbf{against it, Carell believes The Office wouldn't be welcome. Carell says}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Sentiment Steering Data}
+  We take the steering direction as the difference of mean activations of positive and negative SST-5 sentences.
+  \medskip
+
+  \small
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.47\linewidth}>{\raggedright\arraybackslash}p{0.47\linewidth}@{}}
+    \toprule
+    Positive & Negative \\
+    \midrule
+    All in all, Brown Sugar is a satisfying well-made romantic comedy that's both charming and well acted. & Credibility levels are low and character development a non-starter. \\
+    Fans of Behan's work and of Irish movies in general will be rewarded by Borstal Boy. & Scores no points for originality, wit, or intelligence. \\
+    \bottomrule
+  \end{tabular}
+  \bigskip
+
+  \normalsize We then continue 100 neutral OpenWebText prefixes, such as ``This video also covers the'' and ``i've provided a''.
+  \note{
+    The direction comes from 1024 SST-5 training sentences, using the last-token activation of each.
+  }
+\end{frame}
+
+\begin{frame}{Probing Tasks}
+  Each task is a binary label on a short prompt, and we probe the meta-neurons at the last token of the prompt.
+  \medskip
+
+  \small
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.36\linewidth}>{\raggedright\arraybackslash}p{0.5\linewidth}l@{}}
+    \toprule
+    Task & Prompt & Label \\
+    \midrule
+    Is the historical figure male? & Margaret of Clisson & no \\
+    & Lengvenis & yes \\
+    \midrule
+    Is the sentence grammatical (CoLA)? & John write books. & no \\
+    & The bullets whistled past the house. & yes \\
+    \midrule
+    Is the review positive? & an uneven mix of dark satire and childhood awakening. & no \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Steering a News Prefix}
+  \centering
+  {\large ``The Presbyterian Church (USA) voted in June \ldots''}
+  \bigskip
+
+  \raggedright\small
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.58\linewidth}cc@{}}
+    \toprule
+    Prior & Continuation at $r = 1.6$ & P(pos.) & NLL \\
+    \midrule
+    unsteered & 2019 to allow women to serve as pastors in the church. The vote was 1, & 0.35 & 1.06 \\
+    no prior & to the work of the Presbyterian, the winner of the many many many many many many many many many & 0.75 & 3.40 \\
+    small GLP & to be a beacon of hope for the world, and the work of the Church is a powerful witness & 0.93 & 2.47 \\
+    window-16, clean context & to affirm the work of the Presbyterian Church, and the work of the Church has the best example of & 0.90 & 2.95 \\
+    \bottomrule
+  \end{tabular}
+  \note{
+    Without a prior, the steered text ends in a repeated word, as in ``many many many''.
+    We chose the prefixes by index, not by outcome, and single continuations vary a lot between priors, so we compare priors on the averages over 100 prefixes.
+    These continuations come from one seed, and the small GLP here was trained at learning rate $5 \times 10^{-4}$.
+  }
+\end{frame}
+
+\begin{frame}{Steering a Blog Prefix}
+  \centering
+  {\large ``i've provided a \ldots''}
+  \bigskip
+
+  \raggedright\small
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.58\linewidth}cc@{}}
+    \toprule
+    Prior & Continuation at $r = 1.6$ & P(pos.) & NLL \\
+    \midrule
+    unsteered & few links to some of the best resources for learning about the history of the United States. i've & 0.25 & 1.82 \\
+    no prior & link to the article, which has a wide range of the many many many many many many many many & 0.60 & 2.60 \\
+    small GLP & new collection of the best stories of the new work of the new collection of the best stories of the & 0.89 & 2.69 \\
+    window-4, clean context & few of the best, but i've been able to help us to the best of the best. & 0.90 & 3.15 \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{References}
+  \footnotesize
+  \bibliographystyle{rivendell}
+  \bibliography{refs}
+\end{frame}
+
+\end{document}
